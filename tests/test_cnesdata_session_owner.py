@@ -66,7 +66,7 @@ def original_owner(role="plan", purpose="bootstrap"):
     gov, source, now = governance(), "f" * 40, 2000000000
     observed, expires = c.utc(now - 10), c.utc(now + 7200)
     owner = {
-        "repository": "VINIClUS/infra-ansible",
+        "repository": "VINIClUS/cnesdata-delivery",
         "workflow_path": ".github/workflows/owner-root-proof.yml",
         "workflow_sha": "e" * 40,
     }
@@ -224,7 +224,7 @@ def test_pin_autoafirmado_ou_prova_invalida_nao_autorizam_sessao(mutation):
         pin["expires_at"] = c.utc(now + 9999)
     elif mutation.startswith("consumer"):
         consumer = {
-            "repository": "VINIClUS/infra-ansible",
+            "repository": "VINIClUS/cnesdata-delivery",
             "workflow_path": ".github/workflows/reusable-cnesdata-infra-plan-gate.yml",
             "workflow_sha": "b" * 40,
         }

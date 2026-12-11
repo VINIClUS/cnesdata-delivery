@@ -119,7 +119,7 @@ jobs:
               name, context = callers[gov["application_purpose"]]
               assert gov["context_kind"] == context
           assert run["path"].split("@")[0] == ".github/workflows/" + name
-          path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-infra-" + role + "-gate.yml"
+          path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-infra-" + role + "-gate.yml"
           refs = [r for r in run.get("referenced_workflows", []) if r["path"].startswith(path + "@")]
           assert len(refs) == 1
           pin = refs[0]["sha"]
@@ -138,7 +138,7 @@ jobs:
           root = Path("tools/cnesdata_delivery")
           root.mkdir(parents=True, exist_ok=True)
           for name in files:
-              item = get("VINIClUS/infra-ansible/contents/tools/cnesdata_delivery/" + name + "?ref=" + pin)
+              item = get("VINIClUS/cnesdata-delivery/contents/tools/cnesdata_delivery/" + name + "?ref=" + pin)
               assert item["type"] == "file" and item["size"] <= 262144
               (root / name).write_bytes(base64.b64decode(item["content"]))
           PYBOOT

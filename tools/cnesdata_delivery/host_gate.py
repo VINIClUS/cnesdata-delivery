@@ -48,7 +48,7 @@ ROOT = Path("/var/lib/personal-platform/deployments")
 CONFIG = Path("/etc/personal-platform/host-gate.json")
 LIMIT = 16 * 1024**2
 REPOSITORY = "VINIClUS/CnesData"
-PRODUCER_REPOSITORY = "VINIClUS/infra-ansible"
+PRODUCER_REPOSITORY = "VINIClUS/cnesdata-delivery"
 HOST_STATES = {
     "RECEIVED",
     "VERIFIED",

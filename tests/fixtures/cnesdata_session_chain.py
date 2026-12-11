@@ -38,7 +38,7 @@ class OwnerChain(Chain):
             "arn:aws:kms:us-east-2:111122223333:key/00000000-0000-4000-8000-000000000002"
         )
         owner = {
-            "repository": "VINIClUS/infra-ansible",
+            "repository": "VINIClUS/cnesdata-delivery",
             "workflow_path": ".github/workflows/owner-root-proof.yml",
             "workflow_sha": "e" * 40,
         }

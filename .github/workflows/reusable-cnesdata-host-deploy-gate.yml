@@ -71,13 +71,13 @@ jobs:
             const {data: run} = await github.rest.actions.getWorkflowRunAttempt({
               ...context.repo, run_id: context.runId, attempt_number: Number(process.env.GITHUB_RUN_ATTEMPT)
             });
-            const path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-host-deploy-gate.yml";
+            const path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-host-deploy-gate.yml";
             const refs = run.referenced_workflows.filter(r => r.path.startsWith(path + "@"));
             if (refs.length !== 1 || !/^[a-f0-9]{40}$/.test(refs[0].sha) ||
                 refs[0].path !== path + "@" + refs[0].sha ||
                 refs[0].sha !== g.binding.approval.reusable_sha) throw new Error("Producer pin");
             const {data: source} = await github.rest.repos.getContent({
-              owner: "VINIClUS", repo: "infra-ansible", path: "tools/cnesdata_delivery/host_gate.py", ref: refs[0].sha
+              owner: "VINIClUS", repo: "cnesdata-delivery", path: "tools/cnesdata_delivery/host_gate.py", ref: refs[0].sha
             });
             const raw = Buffer.from(source.content, "base64");
             if (crypto.createHash("sha256").update(raw).digest("hex") !== g.runtime_sha256) {
@@ -85,7 +85,7 @@ jobs:
             }
             fs.writeFileSync("host_gate.py", raw, {mode: 0o600});
             const {data: contract} = await github.rest.repos.getContent({
-              owner: "VINIClUS", repo: "infra-ansible", path: "tools/cnesdata_delivery/contract.py", ref: refs[0].sha
+              owner: "VINIClUS", repo: "cnesdata-delivery", path: "tools/cnesdata_delivery/contract.py", ref: refs[0].sha
             });
             fs.writeFileSync("contract.py", Buffer.from(contract.content, "base64"), {mode: 0o600});
             const result = cp.spawnSync("python3", ["-I", "host_gate.py", "--runner", "preflight"],
@@ -134,14 +134,14 @@ jobs:
             const {data: run} = await github.rest.actions.getWorkflowRunAttempt({
               ...context.repo, run_id: context.runId, attempt_number: Number(process.env.GITHUB_RUN_ATTEMPT)
             });
-            const path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-host-deploy-gate.yml";
+            const path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-host-deploy-gate.yml";
             const refs = run.referenced_workflows.filter(r => r.path.startsWith(path + "@"));
             if (refs.length !== 1 || !/^[a-f0-9]{40}$/.test(refs[0].sha) ||
                 refs[0].path !== path + "@" + refs[0].sha ||
                 refs[0].sha !== g.binding.approval.reusable_sha) throw new Error("Producer pin");
             for (const name of ["host_gate.py", "contract.py", "runtime-requirements.txt"]) {
               const {data: source} = await github.rest.repos.getContent({
-                owner: "VINIClUS", repo: "infra-ansible", path: "tools/cnesdata_delivery/" + name, ref: refs[0].sha
+                owner: "VINIClUS", repo: "cnesdata-delivery", path: "tools/cnesdata_delivery/" + name, ref: refs[0].sha
               });
               const raw = Buffer.from(source.content, "base64");
               if (name === "host_gate.py" &&

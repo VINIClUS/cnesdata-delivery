@@ -13,7 +13,7 @@ OBSERVED = "2026-11-20T12:00:00Z"
 KEY_HEX = "5a" * 32
 EVIDENCE = "cnesdata/prod/evidence/"
 LOCK_BYTES = b"provider lock fixture"
-OWNER = {"repository": "VINIClUS/infra-ansible", "workflow_path": ".github/workflows/cnesdata-producers.yml",
+OWNER = {"repository": "VINIClUS/cnesdata-delivery", "workflow_path": ".github/workflows/cnesdata-producers.yml",
          "workflow_sha": "9" * 40}
 PAYLOAD_REFERENCE = {"repository": c.REPOSITORY, "run_id": RUN, "run_attempt": ATTEMPT, "artifact_id": 4242,
                      "artifact_digest": "sha256:" + "4" * 64, "workflow_path": ".github/workflows/phase-a-prepare.yml",

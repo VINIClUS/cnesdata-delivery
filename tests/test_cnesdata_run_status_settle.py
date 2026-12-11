@@ -231,7 +231,7 @@ class Boot:
     def __init__(self, monkeypatch, tmp_path, sequencia, final=None, aprovacao=None):
         from test_cnesdata_application_gate import _governance_secret
         pin, self.product = "a" * 40, "b" * 40
-        path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-application-gate.yml"
+        path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-application-gate.yml"
         self.run = {"head_sha": self.product, "run_attempt": 2, "repository": {"full_name": c.REPOSITORY},
                     "event": "workflow_dispatch", "path": lc.APPLICATION_CALLERS["promotion"]["workflow_path"],
                     "head_branch": "main", "referenced_workflows": [{"path": path + "@" + pin, "sha": pin}]}

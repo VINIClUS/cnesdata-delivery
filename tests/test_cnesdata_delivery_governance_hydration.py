@@ -223,7 +223,7 @@ def admission_case(monkeypatch, *, steps=None, step_name="keeper", inline=None):
     gov["application_product_source_manifest_artifact"] = world["application_product_source_manifest_artifact"]
     gov["application_product_source_closure_sha256"] = world["application_product_source_closure_sha256"]
     gov.update(activation_enabled=True, lifecycle_enabled=True, lifecycle_authority="infra-ansible#55/6755178450",
-               lifecycle_contract={"repository": "VINIClUS/infra-ansible", "source_sha": "a" * 40,
+               lifecycle_contract={"repository": "VINIClUS/cnesdata-delivery", "source_sha": "a" * 40,
                                    "path": "docs/cnesdata-delivery-application-lifecycle.md", "sha256": c.sha(CONTRACT)})
     observed = lr.source_admission(gov, caller_api, "plan", SOURCE, 44, 2)
     caller = application_caller(caller_api, gov | {"application_product_source_manifest": manifest}, observed, "plan", step)
@@ -252,7 +252,7 @@ def admission_case(monkeypatch, *, steps=None, step_name="keeper", inline=None):
                        "REQUEST_DESCRIPTOR": request.decode(), "REQUEST_DESCRIPTOR_SHA256": c.sha(request),
                        "EXPECTED_SOURCE_SHA": SOURCE, "PURPOSE": "application-prepare",
                        "GITHUB_RUN_ID": "44", "GITHUB_RUN_ATTEMPT": "2",
-                       "CONTRACT_REPOSITORY": "VINIClUS/infra-ansible", "CONTRACT_SOURCE_SHA": "a" * 40,
+                       "CONTRACT_REPOSITORY": "VINIClUS/cnesdata-delivery", "CONTRACT_SOURCE_SHA": "a" * 40,
                        "CONTRACT_PATH": "docs/cnesdata-delivery-application-lifecycle.md",
                        "CONTRACT_SHA256": c.sha(CONTRACT)}.items():
         monkeypatch.setenv(key, value)

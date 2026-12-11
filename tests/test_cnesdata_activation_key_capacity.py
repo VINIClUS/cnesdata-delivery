@@ -26,12 +26,12 @@ def pin(role, document):
             "policy_arn": f"arn:aws:iam::{ACCOUNT}:policy/cnesdata-prod-{base}{kind}", "root_source_sha": "e" * 40,
             "default_version_id": "v12", "document": document, "document_sha256": c.sha(c.canonical(document)),
             "observed_at": "2026-11-27T09:00:00Z", "expires_at": "2026-11-27T12:00:00Z", "frozen_until": "2026-11-27T13:00:00Z",
-            "owner_producer": {"repository": "VINIClUS/infra-ansible",
+            "owner_producer": {"repository": "VINIClUS/cnesdata-delivery",
                                "workflow_path": ".github/workflows/cnesdata-producers.yml", "workflow_sha": "f" * 40}}
 
 
 def reference(index):
-    return {"repository": "VINIClUS/infra-ansible", "run_id": 19876543210 + index, "run_attempt": 1,
+    return {"repository": "VINIClUS/cnesdata-delivery", "run_id": 19876543210 + index, "run_attempt": 1,
             "artifact_id": 4876543210 + index, "artifact_digest": "sha256:" + f"{index:x}" * 64,
             "workflow_path": ".github/workflows/cnesdata-producers.yml", "workflow_sha": "f" * 40, "source_sha": "f" * 40}
 

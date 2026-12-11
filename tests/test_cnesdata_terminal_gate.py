@@ -945,7 +945,7 @@ def _successor(world, *, mutation=None):
     run = {"id": owner["run_id"], "run_attempt": owner["run_attempt"], "head_sha": owner["source_sha"], "status": "completed",
            "conclusion": "success", "head_branch": "main", "event": "workflow_dispatch",
            "repository": {"full_name": c.REPOSITORY}, "path": ".github/workflows/promote-production.yml",
-           "referenced_workflows": [{"path": "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-application-gate.yml@"
+           "referenced_workflows": [{"path": "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-application-gate.yml@"
                                      + "a" * 40, "sha": "a" * 40, "ref": "refs/heads/main"}]}
     job = {"id": 9, "run_id": owner["run_id"], "run_attempt": owner["run_attempt"], "head_sha": owner["source_sha"],
            "name": "application / execute", "status": "completed", "conclusion": "success",

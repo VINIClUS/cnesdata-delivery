@@ -198,7 +198,7 @@ def test_native_host_role_has_exact_read_only_capability():
             "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
             "token.actions.githubusercontent.com:sub": "repo:VINIClUS/CnesData:ref:refs/heads/main",
             "token.actions.githubusercontent.com:job_workflow_ref": (
-                "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-host-deploy-gate.yml@"
+                "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-host-deploy-gate.yml@"
                 + "c" * 40
             ),
         }

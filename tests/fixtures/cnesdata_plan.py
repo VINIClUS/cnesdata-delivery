@@ -29,7 +29,7 @@ def packet():
             "created_at": "2026-11-07T12:00:00Z", "expires_at": "2026-11-07T13:00:00Z",
             "binary_sha256": hashed(files["plan.bin"]), "json_sha256": hashed(files["plan.json"]),
             "inputs_sha256": hashed(files["inputs.tfvars.json"]),
-            "dependencies": [{"repository": "VINIClUS/infra-ansible", "source_sha": "b" * 40, "content_sha256": "c" * 64}],
+            "dependencies": [{"repository": "VINIClUS/cnesdata-delivery", "source_sha": "b" * 40, "content_sha256": "c" * 64}],
             "toolchain": {"opentofu": {"version": "1.13.2", "binary_sha256": "d" * 64}, "lock_sha256": "e" * 64,
                           "providers": [{"source": "registry.opentofu.org/hashicorp/aws", "version": "6.54.0", "package_sha256": "f" * 64}]},
             "backend": {"identity_sha256": hashed(encoded(configuration)), "configuration": configuration},

@@ -7,7 +7,11 @@ import pytest
 import yaml
 
 from test_cnesdata_mode_frames import PRODUCT_FRAMES_ORIGIN
-from test_github_workflow import ACTION_PINS
+ACTION_PINS = {
+    "actions/checkout": "df4cb1c069e1874edd31b4311f1884172cec0e10",
+    "actions/setup-python": "ece7cb06caefa5fff74198d8649806c4678c61a1",
+    "actions/upload-artifact": "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+}
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIREMENTS = ROOT / "tools/cnesdata_delivery/phase-c-child-requirements.txt"

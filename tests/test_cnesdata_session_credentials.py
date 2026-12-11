@@ -17,7 +17,7 @@ def test_handoff_ausente_ou_autodeclarado_por_consumidor_bloqueia_antes_do_oidc(
     if self_asserted:
         gov = original_owner()[0]
         consumer = {
-            "repository": "VINIClUS/infra-ansible",
+            "repository": "VINIClUS/cnesdata-delivery",
             "workflow_path": ".github/workflows/reusable-cnesdata-infra-plan-gate.yml",
             "workflow_sha": "b" * 40,
         }

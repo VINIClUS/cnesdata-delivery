@@ -1,5 +1,5 @@
 locals {
-  producer_repository = "VINIClUS/infra-ansible"
+  producer_repository = "VINIClUS/cnesdata-delivery"
 }
 
 locals {

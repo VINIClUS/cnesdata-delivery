@@ -58,7 +58,7 @@ class Chain:
         if compact_names:
             self.gov.update(evidence_bucket="evi", evidence_prefix="cnesdata/prod/e")
         self.gov["readbacks"] = {"before": [], "after": []}
-        self.gov["proof_producers"] = [{"repository": "VINIClUS/infra-ansible", "workflow_path": ".github/workflows/proof.yml", "workflow_sha": "e" * 40}]
+        self.gov["proof_producers"] = [{"repository": "VINIClUS/cnesdata-delivery", "workflow_path": ".github/workflows/proof.yml", "workflow_sha": "e" * 40}]
         self.gov["caller_allowlist"] = [{"repository": c.REPOSITORY, "ref": "refs/heads/main", "source_ref": "a" * 40,
                                         "workflow_ref": f"{c.REPOSITORY}/.github/workflows/infra-{role}.yml@" + "a" * 40}
                                        for role in ("plan", "apply")]
@@ -160,7 +160,7 @@ class Chain:
                  "run_started_at": c.utc(self.now - 1), "updated_at": c.utc(self.now + 1)}
         if role:
             pin = self.gov["gate_shas"][role]
-            value["referenced_workflows"] = [{"path": f"VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-infra-{role}-gate.yml@{pin}", "sha": pin}]
+            value["referenced_workflows"] = [{"path": f"VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-infra-{role}-gate.yml@{pin}", "sha": pin}]
         self.runs[repository, run_id] = value
         return value
 
@@ -318,7 +318,7 @@ class Chain:
             assert request.startswith("https://fixture.amazonaws.com/")
             return io.BytesIO(self.blobs[request.rsplit("/", 1)[-1]])
         assert request.full_url.startswith("https://fixture.actions.githubusercontent.com/token?")
-        ref = f"VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-infra-{self.role}-gate.yml@{self.gov['gate_shas'][self.role]}"
+        ref = f"VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-infra-{self.role}-gate.yml@{self.gov['gate_shas'][self.role]}"
         claims = {"iss": "https://token.actions.githubusercontent.com", "aud": "sts.amazonaws.com",
                   "sub": f"repo:{c.REPOSITORY}:environment:production",
                   "job_workflow_ref": ref, "repository": c.REPOSITORY, "ref": "refs/heads/main"}

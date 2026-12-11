@@ -12,7 +12,7 @@ from tools.cnesdata_delivery import contract as c
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ".github/workflows/reusable-cnesdata-application-gate.yml"
-WORKFLOW_URL = "repos/VINIClUS/infra-ansible/contents/" + WORKFLOW + "?ref="
+WORKFLOW_URL = "repos/VINIClUS/cnesdata-delivery/contents/" + WORKFLOW + "?ref="
 
 
 def _pyboot():

@@ -214,7 +214,7 @@ def test_userns_permission_preparation_refuses_other_contexts(tmp_path, override
         "RUNNER_ENVIRONMENT": "github-hosted",
         "RUNNER_OS": "Linux",
         "GITHUB_JOB": "validate",
-        "GITHUB_REPOSITORY": "VINIClUS/infra-ansible",
+        "GITHUB_REPOSITORY": "VINIClUS/cnesdata-delivery",
         "ImageOS": "ubuntu26",
         "RUNNER_TEMP": str(tmp_path),
         **override,

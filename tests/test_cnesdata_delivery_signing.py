@@ -1884,7 +1884,7 @@ def test_actual_workflow_bootstrap_fetches_only_api_pinned_helper_bytes(
         "GITHUB_TOKEN": "fixture-token",
     }
     if tampered:
-        p = f"repos/VINIClUS/infra-ansible/contents/tools/cnesdata_delivery/evidence.py?ref={PIN}"
+        p = f"repos/VINIClUS/cnesdata-delivery/contents/tools/cnesdata_delivery/evidence.py?ref={PIN}"
         api.responses[p]["content"] = base64.b64encode(b"unapproved source").decode()
     calls = []
 

@@ -58,7 +58,7 @@ jobs:
           from pathlib import Path
 
           repo = "VINIClUS/CnesData"
-          producer = "VINIClUS/infra-ansible"
+          producer = "VINIClUS/cnesdata-delivery"
           workflow = ".github/workflows/reusable-cnesdata-signing-gate.yml"
           assert os.environ["GITHUB_REPOSITORY"] == repo
           assert os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
@@ -197,7 +197,7 @@ jobs:
           from pathlib import Path
 
           repo = "VINIClUS/CnesData"
-          producer = "VINIClUS/infra-ansible"
+          producer = "VINIClUS/cnesdata-delivery"
           workflow = ".github/workflows/reusable-cnesdata-signing-gate.yml"
           assert os.environ["GITHUB_REPOSITORY"] == repo
           assert os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
@@ -357,7 +357,7 @@ jobs:
           from pathlib import Path
 
           repo = "VINIClUS/CnesData"
-          producer = "VINIClUS/infra-ansible"
+          producer = "VINIClUS/cnesdata-delivery"
           workflow = ".github/workflows/reusable-cnesdata-signing-gate.yml"
           assert os.environ["GITHUB_REPOSITORY"] == repo
           assert os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"

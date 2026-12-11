@@ -49,7 +49,7 @@ permissions: {}
 
 jobs:
   commitments:
-    if: github.repository == 'VINIClUS/infra-ansible' && github.ref == 'refs/heads/main'
+    if: github.repository == 'VINIClUS/cnesdata-delivery' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

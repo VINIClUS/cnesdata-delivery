@@ -274,7 +274,7 @@ def test_artifact_attempt_cannot_be_supplied_by_labels_or_receipt(transport, mut
     if mutation == "fork":
         run["head_repository"] = {"id": 999, "full_name": "fork/CnesData"}
     if mutation == "pin":
-        run["referenced_workflows"][0]["path"] = "VINIClUS/infra-ansible/branch@main"
+        run["referenced_workflows"][0]["path"] = "VINIClUS/cnesdata-delivery/branch@main"
     if mutation == "ambiguous-pin":
         run["referenced_workflows"] *= 2
     if mutation == "event":
@@ -325,7 +325,7 @@ def test_source_closure_not_labels_authenticates_publisher(transport, mutation):
         page["jobs"].append(page["jobs"][0] | {"id": 999})
         page["total_count"] = 2
     if mutation == "closure":
-        p = f"repos/VINIClUS/infra-ansible/contents/tools/cnesdata_delivery/evidence.py?ref={PIN}"
+        p = f"repos/VINIClUS/cnesdata-delivery/contents/tools/cnesdata_delivery/evidence.py?ref={PIN}"
         api.responses[p]["content"] = "c3Bvb2ZlZCBjYWxsZXIgc2NyaXB0"
     if mutation == "helper-missing":
         gov["provenance"]["closure"].pop()

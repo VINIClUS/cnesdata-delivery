@@ -11,7 +11,7 @@ from tools.cnesdata_delivery import application_gate, contract as c
 from tools.cnesdata_delivery.producers import governance_assembly, hmac_key, pins, release_guard
 
 ROOT = Path(__file__).resolve().parents[1]
-OBSERVER = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-observer.yml"
+OBSERVER = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-observer.yml"
 CALLER = ".github/workflows/cnesdata-producers.yml"
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
@@ -72,7 +72,7 @@ def test_closure_do_pin_igual_a_application_gate_closure(monkeypatch, capsys):
     application_gate.closure(head)
     printed = capsys.readouterr().out.strip()
     value = pins.producer_pins(pins.git_reader(ROOT), head)
-    assert value == [{"repository": "VINIClUS/infra-ansible", "source_sha": head, "content_sha256": printed}]
+    assert value == [{"repository": "VINIClUS/cnesdata-delivery", "source_sha": head, "content_sha256": printed}]
 
 
 def test_guarda_aceita_k_descendente_com_caller_em_x(repo):
@@ -213,7 +213,7 @@ def test_chave_hmac_vai_por_stdin_e_nunca_por_argv_ou_log(caplog):
     key = hmac_key.new_key()
     caplog.set_level("DEBUG")
     custody.store(key)
-    custody.deliver(key, "VINIClUS/infra-ansible", "cnesdata-observer")
+    custody.deliver(key, "VINIClUS/cnesdata-delivery", "cnesdata-observer")
     assert [argv[0] for argv, _ in runner.calls] == ["secret-tool", "gh"]
     assert all(key not in " ".join(argv) for argv, _ in runner.calls)
     assert [data for _, data in runner.calls] == [key, key]
@@ -419,7 +419,7 @@ hmac_key.Custody = Custody
 out = io.BytesIO()
 sys.stdout = type("W", (), {"buffer": out, "write": lambda self, text: None, "flush": lambda self: None})()
 status = [governance_assembly.main(["render", "--document", sys.argv[2], "--commitments", sys.argv[3]]),
-          governance_assembly.main(["key", "generate", "--repo", "VINIClUS/infra-ansible", "--environment", "x"]),
+          governance_assembly.main(["key", "generate", "--repo", "VINIClUS/cnesdata-delivery", "--environment", "x"]),
           governance_assembly.main(["baseline-inputs", "--private", sys.argv[4]])]
 sys.stderr.write(json.dumps({"status": status, "calls": calls, "yaml": sys.modules["yaml"] is None,
                              "size": len(out.getvalue())}))

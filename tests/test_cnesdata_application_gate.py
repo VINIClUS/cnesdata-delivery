@@ -481,7 +481,7 @@ def _publish_terminal_fixture(monkeypatch, tmp_path, *, failed=False, current_ca
     run = {"id": 44, "run_attempt": 1, "head_sha": "b" * 40, "event": "workflow_dispatch",
            "repository": {"full_name": c.REPOSITORY}, "path": ".github/workflows/promote-production.yml",
            "status": "in_progress", "conclusion": None, "head_branch": "main",
-           "referenced_workflows": [{"path": "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-application-gate.yml@" + "a" * 40,
+           "referenced_workflows": [{"path": "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-application-gate.yml@" + "a" * 40,
                                      "sha": "a" * 40, "ref": "refs/heads/main"}]}
     job = {"id": 9, "run_id": 44, "run_attempt": 1, "head_sha": "b" * 40, "name": "promotion / keeper",
            "status": "completed", "conclusion": "success", "started_at": c.utc(900), "completed_at": c.utc(1050)}
@@ -870,7 +870,7 @@ def _application_caller_fixture(monkeypatch, purpose="promotion", role="applicat
     path = (".github/workflows/reusable-cnesdata-application-gate.yml" if role == "application"
             else f".github/workflows/reusable-cnesdata-infra-{role}-gate.yml")
     role_pin = ("a" if role == "application" else "e") * 40
-    shared = "VINIClUS/infra-ansible/" + path + "@" + role_pin
+    shared = "VINIClUS/cnesdata-delivery/" + path + "@" + role_pin
     raw = ("on:\n  workflow_dispatch:\njobs:\n  promote:\n    uses: " + shared + "\n").encode()
     manifest = {"version": 1, "source_sha": "b" * 40,
                 "files": {caller["workflow_path"]: c.sha(raw), "scripts/promotion/promote_api.py": "c" * 64}}
@@ -1582,7 +1582,7 @@ def _fence_contract_case(*, original_serial=1, probe=False, release_id=REAL_RELE
     account = "111122223333"
     fragment = {"fragment_version": 4, "account_id": account, "region": "us-east-2",
         "application_role_arn": f"arn:aws:iam::{account}:role/cnesdata-prod-application", "application_role_name": "cnesdata-prod-application",
-        "producer": {"repository": "VINIClUS/infra-ansible", "workflow_path": ".github/workflows/reusable-cnesdata-application-gate.yml",
+        "producer": {"repository": "VINIClUS/cnesdata-delivery", "workflow_path": ".github/workflows/reusable-cnesdata-application-gate.yml",
                      "workflow_sha": "c" * 40, "source_closure_sha256": "a" * 64}, "caller_by_purpose": lc.APPLICATION_CALLERS,
         "provider_arn": f"arn:aws:iam::{account}:oidc-provider/token.actions.githubusercontent.com",
         "lease": {"bucket_arn": "arn:aws:s3:::synthetic-state", "key": "shared/cnesdata-delivery/prod/coordination/cnesdata-prod.lease.json", "kms_key_arn": "synthetic"},
@@ -2826,7 +2826,7 @@ def test_fence_producer_accepts_only_completed_exact_deploy_before_private_reads
     run = {"id": owner["run_id"], "run_attempt": owner["run_attempt"], "head_sha": owner["source_sha"],
            "event": "workflow_dispatch", "repository": {"full_name": c.REPOSITORY}, "head_branch": "main",
            "path": ".github/workflows/promote-production.yml", "referenced_workflows": [{
-               "path": "VINIClUS/infra-ansible/" + producer["workflow_path"] + "@" + producer["workflow_sha"], "sha": producer["workflow_sha"]}]}
+               "path": "VINIClUS/cnesdata-delivery/" + producer["workflow_path"] + "@" + producer["workflow_sha"], "sha": producer["workflow_sha"]}]}
     names = ["Load actual immutable producer from authenticated run", "Verify complete public source and admission proof",
              "Check out authenticated exact product source", "Check out pinned artifact SDK bundle", "Set pinned Node runtime for the artifact SDK",
              "Install checksum-locked protected runtime", "Bridge masked artifact runtime from Node action handler",
@@ -3073,12 +3073,12 @@ def _application_entry_case(monkeypatch, tmp_path, steps=None):
     gov["application_product_source_closure_sha256"] = manifest_governance["application_product_source_closure_sha256"]
     gov["gate_shas"] = chain.gov["gate_shas"] | current["gate_shas"]
     gov["application_source_closure_sha256"] = expected_closure(lambda path: (CLOSURE_ROOT / path).read_bytes())
-    workflow_url = "repos/VINIClUS/infra-ansible/contents/" + WORKFLOW + "?ref=" + gov["gate_shas"]["application"]
+    workflow_url = "repos/VINIClUS/cnesdata-delivery/contents/" + WORKFLOW + "?ref=" + gov["gate_shas"]["application"]
     served = {"workflow": (CLOSURE_ROOT / WORKFLOW).read_bytes(), "catalog": catalog}
     gov.update(activation_enabled=True, lifecycle_enabled=True, lifecycle_authority="infra-ansible#55/6755178450")
     contract = Path(__file__).resolve().parents[1] / "docs/cnesdata-delivery-application-lifecycle.md"
     contract_raw = contract.read_bytes()
-    gov["lifecycle_contract"] = {"repository": "VINIClUS/infra-ansible", "source_sha": "a" * 40,
+    gov["lifecycle_contract"] = {"repository": "VINIClUS/cnesdata-delivery", "source_sha": "a" * 40,
         "path": "docs/cnesdata-delivery-application-lifecycle.md", "sha256": c.sha(contract_raw)}
     _, _, package, _ = _fence_contract_case()
     fragment = copy.deepcopy(package["fragment"])
@@ -3168,7 +3168,7 @@ def test_application_cli_preflight_uses_real_public_admission(monkeypatch, tmp_p
         assert "application_product_source_manifest_artifact" in admitted[0]
         assert admitted[0]["application_product_source_manifest"]["source_sha"] == "b" * 40
         assert any("/actions/artifacts/7001" in path for path in reads)
-        assert reads.count("repos/VINIClUS/infra-ansible/contents/.github/workflows/reusable-cnesdata-application-gate.yml?ref="
+        assert reads.count("repos/VINIClUS/cnesdata-delivery/contents/.github/workflows/reusable-cnesdata-application-gate.yml?ref="
                            + gov["gate_shas"]["application"]) == 1
     assert store.get() == before
 
@@ -3248,7 +3248,7 @@ def test_application_reusable_bootstrap_loads_only_authenticated_pin(monkeypatch
     script = workflow["jobs"]["execute"]["steps"][0]["run"]
     source = script.split("<<'PYBOOT'\n", 1)[1].rsplit("\nPYBOOT", 1)[0]
     pin, product = "a" * 40, "b" * 40
-    path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-application-gate.yml"
+    path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-application-gate.yml"
     run = {"head_sha": product, "run_attempt": 2, "repository": {"full_name": c.REPOSITORY},
         "event": "workflow_dispatch", "path": lc.APPLICATION_CALLERS[purpose]["workflow_path"],
         "head_branch": "main", "status": "in_progress",
@@ -3274,7 +3274,7 @@ def test_application_reusable_bootstrap_loads_only_authenticated_pin(monkeypatch
         if request.full_url == "https://api.github.com/repos/VINIClUS/CnesData/actions/runs/44/attempts/2":
             response = run
         else:
-            prefix = "https://api.github.com/repos/VINIClUS/infra-ansible/contents/tools/cnesdata_delivery/"
+            prefix = "https://api.github.com/repos/VINIClUS/cnesdata-delivery/contents/tools/cnesdata_delivery/"
             assert request.full_url.startswith(prefix) and request.full_url.endswith("?ref=" + pin)
             name = request.full_url[len(prefix):].split("?", 1)[0]
             raw = ("# source " + name + " at " + pin + "\n").encode()
@@ -3314,7 +3314,7 @@ def test_infra_reusable_bootstrap_selects_protected_application_caller(monkeypat
     script = workflow["jobs"]["execute"]["steps"][0]["run"]
     source = script.split("<<'PYBOOT'\n", 1)[1].rsplit("\nPYBOOT", 1)[0]
     pin, product = "a" * 40, "b" * 40
-    path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-infra-" + role + "-gate.yml"
+    path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-infra-" + role + "-gate.yml"
     run = {"head_sha": product, "run_attempt": 2, "repository": {"full_name": c.REPOSITORY},
         "event": "workflow_dispatch", "path": lc.APPLICATION_CALLERS[purpose]["workflow_path"],
         "referenced_workflows": [{"path": path + "@" + pin, "sha": pin}]}
@@ -3334,7 +3334,7 @@ def test_infra_reusable_bootstrap_selects_protected_application_caller(monkeypat
         if request.full_url == "https://api.github.com/repos/VINIClUS/CnesData/actions/runs/44":
             response = run
         else:
-            prefix = "https://api.github.com/repos/VINIClUS/infra-ansible/contents/tools/cnesdata_delivery/"
+            prefix = "https://api.github.com/repos/VINIClUS/cnesdata-delivery/contents/tools/cnesdata_delivery/"
             assert request.full_url.startswith(prefix) and request.full_url.endswith("?ref=" + pin)
             downloads.append(request.full_url)
             response = {"type": "file", "size": 2, "encoding": "base64", "content": base64.b64encode(b"#\n").decode()}
@@ -3402,7 +3402,7 @@ def test_fence_producer_builds_before_one_upload_and_authenticates_completed_pac
            "gate_shas": {"deploy": producer["workflow_sha"]}, "application_fragment": kwargs["fragment"]}
     run = {"id": owner["run_id"], "run_attempt": owner["run_attempt"], "head_sha": owner["source_sha"], "event": "workflow_dispatch",
         "repository": {"full_name": c.REPOSITORY}, "head_branch": "main", "path": ".github/workflows/promote-production.yml",
-        "referenced_workflows": [{"path": "VINIClUS/infra-ansible/" + producer["workflow_path"] + "@" + producer["workflow_sha"],
+        "referenced_workflows": [{"path": "VINIClUS/cnesdata-delivery/" + producer["workflow_path"] + "@" + producer["workflow_sha"],
             "sha": producer["workflow_sha"]}]}
     workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / producer["workflow_path"]).read_text())
     names = [item["name"] for item in workflow["jobs"]["execute"]["steps"]]
@@ -6541,7 +6541,7 @@ class _HostWorld:
         self.meta = {"id": 78, "name": "cnesdata-host-handoff-44-1", "digest": "sha256:" + c.sha(self.archive), "expired": False,
                      "workflow_run": {"id": run_id, "head_sha": "b" * 40}, "created_at": c.utc(1200)}
         self.run = {"id": run_id, "run_attempt": 1, "head_sha": "b" * 40, "referenced_workflows": [
-            {"path": "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-host-deploy-gate.yml@" + HOST_REUSABLE_SHA,
+            {"path": "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-host-deploy-gate.yml@" + HOST_REUSABLE_SHA,
              "sha": HOST_REUSABLE_SHA}]}
         self.jobs, self.total_jobs, self.artifacts, self.total_artifacts = [self.job], None, [self.meta], None
         self.reads, self.log = [], []

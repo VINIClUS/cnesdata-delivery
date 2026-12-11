@@ -6,7 +6,7 @@ import pytest
 from tools.cnesdata_delivery import contract as c
 
 ACCOUNT = "111122223333"
-OWNER = {"repository": "VINIClUS/infra-ansible", "workflow_path": ".github/workflows/owner.yml", "workflow_sha": "a" * 40}
+OWNER = {"repository": "VINIClUS/cnesdata-delivery", "workflow_path": ".github/workflows/owner.yml", "workflow_sha": "a" * 40}
 APPLICATION = f"arn:aws:iam::{ACCOUNT}:role/cnesdata-prod-application"
 DOCUMENT = {"Version": "2012-10-17", "Statement": []}
 

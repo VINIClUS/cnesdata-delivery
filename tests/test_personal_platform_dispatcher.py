@@ -478,7 +478,7 @@ def authenticated_fixture(tmp_path, monkeypatch):
         "archive_member": "release.tar.gz",
         "source_files": [
             {
-                "repository": "VINIClUS/infra-ansible",
+                "repository": "VINIClUS/cnesdata-delivery",
                 "source_sha": SHA,
                 "path": "governance.json",
                 "sha256": g.sha(source),
@@ -569,7 +569,7 @@ def authenticated_fixture(tmp_path, monkeypatch):
         "referenced_workflows": [
             {
                 "sha": SHA,
-                "path": "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-host-deploy-gate.yml@"
+                "path": "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-host-deploy-gate.yml@"
                 + SHA,
             }
         ],
@@ -616,7 +616,7 @@ def authenticated_fixture(tmp_path, monkeypatch):
                 }
             ],
         },
-        "repos/VINIClUS/infra-ansible/contents/governance.json?ref=" + SHA: {
+        "repos/VINIClUS/cnesdata-delivery/contents/governance.json?ref=" + SHA: {
             "type": "file",
             "size": len(source),
             "content": base64.b64encode(source).decode(),
@@ -694,7 +694,7 @@ def test_live_source_counterexamples_reject_before_any_credential_call(
             "referenced_workflows"
         ][0][
             "path"
-        ] = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-host-deploy-gate.yml@main"
+        ] = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-host-deploy-gate.yml@main"
     elif mutation == "wrong-source":
         producer["head_sha"] = "d" * 40
     elif mutation == "expired":
@@ -1101,7 +1101,7 @@ def test_closed_ready_counterexamples_refuse_before_effect(mutation):
         g.admit_physical_action(gov["binding"], gov, api, clock)
 
 
-HOST_REUSABLE = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-host-deploy-gate.yml"
+HOST_REUSABLE = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-host-deploy-gate.yml"
 
 
 @pytest.mark.parametrize(

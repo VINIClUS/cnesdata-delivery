@@ -14,7 +14,7 @@ from tools.cnesdata_delivery.producers import assembler, cost_context, cost_ledg
 PRODUCERS = Path(__file__).resolve().parents[1] / "tools/cnesdata_delivery/producers"
 T = "2026-11-20T12:00:00Z"
 SOURCE = "f" * 40
-CALLER_K = {"repository": "VINIClUS/infra-ansible", "workflow_path": ".github/workflows/cnesdata-producers.yml",
+CALLER_K = {"repository": "VINIClUS/cnesdata-delivery", "workflow_path": ".github/workflows/cnesdata-producers.yml",
             "workflow_sha": "9" * 40, "run_id": 100, "run_attempt": 1}
 
 
@@ -232,7 +232,7 @@ def test_estagio_active_exige_proposito_diferente_de_pre_ativacao():
 
 
 def test_dependency_pins_recalcula_a_closure_e_recusa_pin_diferente():
-    pins = [{"repository": "VINIClUS/infra-ansible", "source_sha": "b" * 40, "content_sha256": "c" * 64}]
+    pins = [{"repository": "VINIClUS/cnesdata-delivery", "source_sha": "b" * 40, "content_sha256": "c" * 64}]
     assert measurements.dependency_pins(pins, "c" * 64, "b" * 40) == {"pins": pins, "closure_recomputed_sha256": "c" * 64}
     with pytest.raises(ValueError, match="closure"):
         measurements.dependency_pins(pins, "d" * 64, "b" * 40)
@@ -240,7 +240,7 @@ def test_dependency_pins_recalcula_a_closure_e_recusa_pin_diferente():
 
 @pytest.mark.parametrize("change", [{"source_sha": "0" * 40}, {"repository": "VINIClUS/other"}])
 def test_dependency_pins_exige_source_sha_igual_a_x_star_e_o_repositorio_da_entrega(change):
-    pins = [{"repository": "VINIClUS/infra-ansible", "source_sha": "b" * 40, "content_sha256": "c" * 64} | change]
+    pins = [{"repository": "VINIClUS/cnesdata-delivery", "source_sha": "b" * 40, "content_sha256": "c" * 64} | change]
     with pytest.raises(ValueError, match="dependency pin"):
         measurements.dependency_pins(pins, "c" * 64, "b" * 40)
 

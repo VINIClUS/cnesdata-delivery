@@ -19,7 +19,7 @@ from tools.cnesdata_delivery.producers import assembler, baseline_commitments, i
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/reusable-cnesdata-observer.yml"
 T = "2026-11-20T12:00:00Z"
-PRODUCER = {"repository": "VINIClUS/infra-ansible", "workflow_path": ".github/workflows/cnesdata-producers.yml",
+PRODUCER = {"repository": "VINIClUS/cnesdata-delivery", "workflow_path": ".github/workflows/cnesdata-producers.yml",
             "workflow_sha": "9" * 40, "run_id": 7001, "run_attempt": 1}
 X_STAR = "b" * 40
 PR_HEAD = "c" * 40
@@ -154,7 +154,7 @@ def test_entradas_recusam_pin_de_dependencia_diferente_da_closure(setup):
 
 
 def test_producer_extrai_o_caller_do_ref_do_workflow():
-    env = {"GITHUB_WORKFLOW_REF": "VINIClUS/infra-ansible/.github/workflows/cnesdata-producers.yml@refs/heads/main",
+    env = {"GITHUB_WORKFLOW_REF": "VINIClUS/cnesdata-delivery/.github/workflows/cnesdata-producers.yml@refs/heads/main",
            "GITHUB_SHA": "9" * 40, "GITHUB_RUN_ID": "7001", "GITHUB_RUN_ATTEMPT": "1"}
     assert inputs.producer(env) == PRODUCER
     with pytest.raises(ValueError):
@@ -163,7 +163,7 @@ def test_producer_extrai_o_caller_do_ref_do_workflow():
 
 @pytest.mark.parametrize("role", ["plan", "audit"])
 def test_request_from_acrescenta_a_referencia_do_drift_do_proprio_run(role):
-    env = {"GITHUB_WORKFLOW_REF": "VINIClUS/infra-ansible/.github/workflows/cnesdata-producers.yml@refs/heads/main",
+    env = {"GITHUB_WORKFLOW_REF": "VINIClUS/cnesdata-delivery/.github/workflows/cnesdata-producers.yml@refs/heads/main",
            "GITHUB_SHA": "9" * 40, "GITHUB_RUN_ID": "7001", "GITHUB_RUN_ATTEMPT": "2", "PURPOSE": "phase-a",
            "ROLE": role, "SOURCE_SHA": SOURCE, "X_STAR": X_STAR, "DRIFT_ARTIFACT_ID": "55",
            "DRIFT_ARTIFACT_DIGEST": "a" * 64, "REQUEST": json.dumps({"references": {"cost": {"artifact_id": 2}}})}
@@ -176,7 +176,7 @@ def test_request_from_acrescenta_a_referencia_do_drift_do_proprio_run(role):
 
 @pytest.mark.parametrize("digest", ["sha256:" + "a" * 64, "A" * 64, "a" * 63, ""])
 def test_request_from_recusa_digest_do_drift_ja_prefixado_ou_malformado(digest):
-    env = {"GITHUB_WORKFLOW_REF": "VINIClUS/infra-ansible/.github/workflows/cnesdata-producers.yml@refs/heads/main",
+    env = {"GITHUB_WORKFLOW_REF": "VINIClUS/cnesdata-delivery/.github/workflows/cnesdata-producers.yml@refs/heads/main",
            "GITHUB_SHA": "9" * 40, "GITHUB_RUN_ID": "7001", "GITHUB_RUN_ATTEMPT": "1", "PURPOSE": "phase-a",
            "ROLE": "plan", "SOURCE_SHA": SOURCE, "X_STAR": X_STAR, "DRIFT_ARTIFACT_ID": "55",
            "DRIFT_ARTIFACT_DIGEST": digest, "REQUEST": json.dumps({"references": {}})}
@@ -348,7 +348,7 @@ def test_deploy_recusa_pedido_sem_planned_ou_sem_observacao_do_ciclo(deploy):
 
 
 def test_request_from_do_deploy_nao_inventa_a_referencia_do_drift_do_proprio_run():
-    env = {"GITHUB_WORKFLOW_REF": "VINIClUS/infra-ansible/.github/workflows/cnesdata-producers.yml@refs/heads/main",
+    env = {"GITHUB_WORKFLOW_REF": "VINIClUS/cnesdata-delivery/.github/workflows/cnesdata-producers.yml@refs/heads/main",
            "GITHUB_SHA": "9" * 40, "GITHUB_RUN_ID": "7001", "GITHUB_RUN_ATTEMPT": "1", "PURPOSE": "phase-a",
            "ROLE": "deploy", "SOURCE_SHA": SOURCE, "X_STAR": X_STAR,
            "REQUEST": json.dumps({"references": {"drift": {"artifact_id": 55}}})}

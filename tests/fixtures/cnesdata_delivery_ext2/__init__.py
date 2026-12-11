@@ -105,8 +105,8 @@ def transport_case():
     }
     run_path = f"repos/{REPOSITORY}/actions/runs/123/attempts/1"
     artifact_path = f"repos/{REPOSITORY}/actions/artifacts/456"
-    sources = [(REPOSITORY, SOURCE, CALLER), ("VINIClUS/infra-ansible", PIN, WORKFLOW)]
-    sources += [("VINIClUS/infra-ansible", PIN, name) for name in OWNED]
+    sources = [(REPOSITORY, SOURCE, CALLER), ("VINIClUS/cnesdata-delivery", PIN, WORKFLOW)]
+    sources += [("VINIClUS/cnesdata-delivery", PIN, name) for name in OWNED]
     closure, responses = [], {}
     for repo, revision, path in sources:
         content = ("offline contract fixture: " + path + "\n").encode()
@@ -161,7 +161,7 @@ def transport_case():
                 "conclusion": None,
                 "referenced_workflows": [
                     {
-                        "path": "VINIClUS/infra-ansible/" + WORKFLOW + "@" + PIN,
+                        "path": "VINIClUS/cnesdata-delivery/" + WORKFLOW + "@" + PIN,
                         "sha": PIN,
                     }
                 ],

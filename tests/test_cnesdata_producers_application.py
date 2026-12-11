@@ -88,7 +88,7 @@ def changed_entry(name):
 PREDECESSOR_FIELDS = {
     "predecessor_version": lambda r: r.update(predecessor_version=2),
     "protocol": lambda r: r.update(protocol="lifecycle"),
-    "repository": lambda r: r.update(repository="VINIClUS/infra-ansible"),
+    "repository": lambda r: r.update(repository="VINIClUS/cnesdata-delivery"),
     "source_sha": lambda r: r.update(source_sha="8" * 40),
     "run_id": lambda r: r.update(run_id=r["run_id"] + 1),
     "run_attempt": lambda r: r.update(run_attempt=r["run_attempt"] + 1),

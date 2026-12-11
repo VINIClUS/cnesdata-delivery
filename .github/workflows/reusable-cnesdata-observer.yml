@@ -88,8 +88,8 @@ jobs:
         with:
           script: |
             const fs = require("fs");
-            const path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-observer.yml";
-            if (context.repo.owner !== "VINIClUS" || context.repo.repo !== "infra-ansible" ||
+            const path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-observer.yml";
+            if (context.repo.owner !== "VINIClUS" || context.repo.repo !== "cnesdata-delivery" ||
                 context.eventName !== "workflow_dispatch" || context.ref !== "refs/heads/main") {
               throw new Error("Manual main source required");
             }
@@ -142,7 +142,7 @@ jobs:
             fs.mkdirSync("tools/cnesdata_delivery/producers", {recursive: true});
             for (const name of modules) {
               const {data: item} = await github.rest.repos.getContent({
-                owner: "VINIClUS", repo: "infra-ansible", path: "tools/cnesdata_delivery/" + name, ref: refs[0].sha
+                owner: "VINIClUS", repo: "cnesdata-delivery", path: "tools/cnesdata_delivery/" + name, ref: refs[0].sha
               });
               if (item.type !== "file" || item.encoding !== "base64" || item.size > 262144) throw new Error("Module");
               fs.writeFileSync("tools/cnesdata_delivery/" + name, Buffer.from(item.content, "base64"), {mode: 0o600});
@@ -235,8 +235,8 @@ jobs:
         with:
           script: |
             const fs = require("fs");
-            const path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-observer.yml";
-            if (context.repo.owner !== "VINIClUS" || context.repo.repo !== "infra-ansible" ||
+            const path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-observer.yml";
+            if (context.repo.owner !== "VINIClUS" || context.repo.repo !== "cnesdata-delivery" ||
                 context.eventName !== "workflow_dispatch" || context.ref !== "refs/heads/main") {
               throw new Error("Manual main source required");
             }
@@ -290,7 +290,7 @@ jobs:
             fs.mkdirSync("tools/cnesdata_delivery/producers", {recursive: true});
             for (const name of modules) {
               const {data: item} = await github.rest.repos.getContent({
-                owner: "VINIClUS", repo: "infra-ansible", path: "tools/cnesdata_delivery/" + name, ref: refs[0].sha
+                owner: "VINIClUS", repo: "cnesdata-delivery", path: "tools/cnesdata_delivery/" + name, ref: refs[0].sha
               });
               if (item.type !== "file" || item.encoding !== "base64" || item.size > 262144) throw new Error("Module");
               fs.writeFileSync("tools/cnesdata_delivery/" + name, Buffer.from(item.content, "base64"), {mode: 0o600});

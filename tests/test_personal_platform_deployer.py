@@ -29,7 +29,7 @@ def binding():
             "expires_at": "1970-01-01T01:00:00Z",
         },
         "approval": {
-            "repository": "VINIClUS/infra-ansible",
+            "repository": "VINIClUS/cnesdata-delivery",
             "base_sha": SHA,
             "head_sha": SHA,
             "reusable_path": ".github/workflows/reusable-cnesdata-host-deploy-gate.yml",
@@ -38,7 +38,7 @@ def binding():
             "governance_sha256": H,
             "pins": [
                 {
-                    "repository": "VINIClUS/infra-ansible",
+                    "repository": "VINIClUS/cnesdata-delivery",
                     "source_sha": SHA,
                     "content_sha256": H,
                 }

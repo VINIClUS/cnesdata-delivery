@@ -131,7 +131,7 @@ def test_source_denied_before_credential_callback(provenance, field, bad):
 
 
 def test_reusable_sha_comes_from_authenticated_run_not_caller(provenance):
-    workflow = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-infra-plan-gate.yml"
+    workflow = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-infra-plan-gate.yml"
     run = {"referenced_workflows": [{"path": workflow + "@" + "b" * 40, "sha": "b" * 40}]}
     assert provenance.producer_sha(run, "plan") == "b" * 40
     run["referenced_workflows"][0]["path"] = workflow + "@main"
@@ -468,7 +468,7 @@ def test_archive_guard_precedes_content_hash(kind):
 
 def artifact_inventory(contract):
     purposes = sorted({"backend", "policy", "cost", "drift", "shared-outputs", "toolchain"})
-    references = {purpose: {"repository": "VINIClUS/infra-ansible", "artifact_id": index + 1}
+    references = {purpose: {"repository": "VINIClUS/cnesdata-delivery", "artifact_id": index + 1}
                   for index, purpose in enumerate(purposes)}
     class API:
         def __init__(self):
@@ -830,7 +830,7 @@ def test_oidc_refuses_claims_off_the_default_sub_and_the_pinned_reusable(monkeyp
     from fixtures.cnesdata_session_chain import OwnerChain as Chain
     from tools.cnesdata_delivery import runtime
     chain = Chain(monkeypatch, tmp_path)
-    path = "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-infra-"
+    path = "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-infra-"
     reusable = path + "plan-gate.yml@" + chain.gov["gate_shas"]["plan"]
     chain.oidc_claims = {
         "sub-staging": {"sub": "repo:VINIClUS/CnesData:environment:staging"},

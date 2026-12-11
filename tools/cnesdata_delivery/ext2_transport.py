@@ -21,7 +21,7 @@ import zlib
 from tools.cnesdata_delivery.evidence import date, require, sha
 
 REPOSITORY = "VINIClUS/CnesData"
-PRODUCER = "VINIClUS/infra-ansible"
+PRODUCER = "VINIClUS/cnesdata-delivery"
 WORKFLOW = ".github/workflows/reusable-cnesdata-signing-gate.yml"
 HELPERS = tuple(
     "tools/cnesdata_delivery/" + name

@@ -112,7 +112,7 @@ def test_audit_lista_o_estado_so_em_env_para_o_init(native):
 
 def owner_governance(workflow_path=".github/workflows/owner-root-proof.yml"):
     governance = audit_governance()
-    owner = {"repository": "VINIClUS/infra-ansible", "workflow_path": workflow_path, "workflow_sha": "e" * 40}
+    owner = {"repository": "VINIClUS/cnesdata-delivery", "workflow_path": workflow_path, "workflow_sha": "e" * 40}
     document = {"Version": "2012-10-17", "Statement": []}
     pin = {"account_id": ACCOUNT, "role_arn": AUDIT_ROLE_ARN, "policy_arn": AUDIT_SESSION_ARN,
            "root_source_sha": "d" * 40, "default_version_id": "v3", "document": document,

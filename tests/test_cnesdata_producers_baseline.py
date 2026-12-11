@@ -135,7 +135,7 @@ def test_workflow_nao_tem_aws_segredo_id_token_nem_environment(document, text):
 
 
 def test_workflow_so_roda_no_main_do_infra_ansible(text):
-    assert 'github.repository == \'VINIClUS/infra-ansible\'' in text and "refs/heads/main" in text
+    assert 'github.repository == \'VINIClUS/cnesdata-delivery\'' in text and "refs/heads/main" in text
 
 
 def test_acoes_fixadas_pelos_mesmos_shas_dos_reusables_do_gate(text):

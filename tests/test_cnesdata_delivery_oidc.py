@@ -117,7 +117,7 @@ def test_application_owns_coordination_and_only_exact_product_delegation(native)
     assert trust[0]["Condition"]["StringEquals"] == {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
         "token.actions.githubusercontent.com:sub": "repo:VINIClUS/CnesData:environment:production",
-        "token.actions.githubusercontent.com:job_workflow_ref": "VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-application-gate.yml@" + "c" * 40}
+        "token.actions.githubusercontent.com:job_workflow_ref": "VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-application-gate.yml@" + "c" * 40}
     fragment = outputs["application_promotion"]
     assert fragment["sensitive"] is True
     assert fragment["value"]["application_role_arn"] == "arn:aws:iam::111122223333:role/cnesdata-prod-application"
@@ -205,7 +205,7 @@ def test_rendered_oidc_roles_are_separate_and_exact(native):
         assert exact == {"token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
             "token.actions.githubusercontent.com:sub": "repo:VINIClUS/CnesData:environment:production",
             "token.actions.githubusercontent.com:job_workflow_ref":
-            f"VINIClUS/infra-ansible/.github/workflows/reusable-cnesdata-infra-{role}-gate.yml@{char * 40}"}
+            f"VINIClUS/cnesdata-delivery/.github/workflows/reusable-cnesdata-infra-{role}-gate.yml@{char * 40}"}
         assert statement["Condition"]["DateLessThan"] == {"aws:CurrentTime": "2030-01-01T00:00:00Z"}
         policy = json.loads(resources[f'aws_iam_role_policy.delivery["{role}"]']["policy"])
         assert any(s["Effect"] == "Deny" and "sts:AssumeRole" in s["Action"] for s in policy["Statement"])
