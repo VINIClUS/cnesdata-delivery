@@ -49,6 +49,9 @@ CONFIG = Path("/etc/personal-platform/host-gate.json")
 LIMIT = 16 * 1024**2
 REPOSITORY = "VINIClUS/CnesData"
 PRODUCER_REPOSITORY = "VINIClUS/cnesdata-delivery"
+# Accepted records written before the 2026-12 extraction carry the previous
+# producer; only stored records may name it, never a new approval.
+LEGACY_PRODUCER_REPOSITORY = "VINIClUS/infra-ansible"
 HOST_STATES = {
     "RECEIVED",
     "VERIFIED",
@@ -908,7 +911,7 @@ def run_ref(value):
         opaque(value[key])
 
 
-def validate_binding(b):
+def validate_binding(b, producers=(PRODUCER_REPOSITORY,)):
     closed(
         b,
         "version caller ci_artifact approval platform release original_bytes api_image requested_action previous_accepted_sha256 lease_owner_sha256 initial_generation operation_nonce_sha256 expires",
@@ -939,7 +942,7 @@ def validate_binding(b):
         "repository base_sha head_sha reusable_path reusable_sha contract_sha256 governance_sha256 pins",
     )
     require(
-        approval["repository"] == PRODUCER_REPOSITORY
+        approval["repository"] in producers
         and approval["reusable_path"]
         == ".github/workflows/reusable-cnesdata-host-deploy-gate.yml",
         "producer approval",
@@ -1036,7 +1039,9 @@ def validate_record(r):
         r,
         "version operation_id nonce_sha256 generation revision binding_sha256 binding state fence_phase retry accepted effect_confirmed effect_possible dispatches previous_accepted_sha256 close_confirmed_at reopen_verified_at",
     )
-    validate_binding(r["binding"])
+    validate_binding(
+        r["binding"], producers=(PRODUCER_REPOSITORY, LEGACY_PRODUCER_REPOSITORY)
+    )
     require(
         r["state"] in HOST_STATES
         and r["fence_phase"] in FENCE_PHASES
