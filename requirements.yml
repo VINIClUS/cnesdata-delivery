@@ -1,0 +1,5 @@
+---
+# Exact lock (same pin as infra-ansible): the personal_platform roles use ansible.posix.
+collections:
+  - name: ansible.posix
+    version: 2.2.2

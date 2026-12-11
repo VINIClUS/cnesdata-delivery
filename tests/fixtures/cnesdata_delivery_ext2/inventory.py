@@ -14,6 +14,12 @@ from fixtures.cnesdata_delivery_roles_anywhere.native import Native
 ROOT = Path(__file__).resolve().parents[3]
 INVENTORY_BASE = "99fc0e4805b96fbca7df06440d5ea3ad42e53369"
 INVENTORY_SOURCE = "d6c2fe101f5a5c2287aabc83ed73dd9f9b95f41f"
+# The inventory shas are infra-ansible commits recorded in governance (base_sha);
+# git filter-repo rewrote them here, so reads resolve through the commit map.
+REWRITTEN = {
+    "99fc0e4805b96fbca7df06440d5ea3ad42e53369": "d97f4582fd0e832ea7963705a460f9dd8c4682e9",
+    "d6c2fe101f5a5c2287aabc83ed73dd9f9b95f41f": "e69a77ed757a65216fb9ee789ad0fc4baa8255de",
+}
 ROLE = f"arn:aws:iam::{ACCOUNT}:role/cnesdata-delivery-ext2-gate"
 ALIAS = "alias/cnesdata-delivery-ext2-signing"
 PROVIDER = f"arn:aws:iam::{ACCOUNT}:oidc-provider/token.actions.githubusercontent.com"
@@ -371,6 +377,7 @@ def raw_state(resources, serial):
 
 
 def snapshot_sources(revision):
+    revision = REWRITTEN.get(revision, revision)
     prefix = "opentofu/cnesdata-delivery"
     names = (
         subprocess.run(
