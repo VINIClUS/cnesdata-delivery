@@ -7,6 +7,7 @@ import pytest
 
 from fixtures.cnesdata_iam_evaluation import allowed, decision
 from test_cnesdata_delivery_oidc import application_values, native, product_scope, render, rendered_policies, variables
+from test_cnesdata_producer_repository import SUBJECT as PRODUCER_SUBJECT
 from tools.cnesdata_delivery.contract import REPOSITORY as CNESDATA
 from tools.cnesdata_delivery.coordination_lease import KEY as LEASE_KEY
 from tools.cnesdata_delivery.lifecycle_runtime import namespace
@@ -28,7 +29,7 @@ AUDIT_SESSION = 'aws_iam_policy.delivery_session["audit"]'
 AUDIT_REUSABLE = f"{INFRA}/.github/workflows/reusable-cnesdata-infra-audit-gate.yml"
 AUDIT_ACTIONS = {"iam:GetPolicy", "iam:GetPolicyVersion", "s3:GetObject", "s3:ListBucket", "s3:PutObject",
                  "kms:Decrypt", "kms:GenerateDataKey"}
-OBSERVER_SUB = f"repo:{INFRA}:environment:cnesdata-observer"
+OBSERVER_SUB = f"repo:{PRODUCER_SUBJECT}:environment:cnesdata-observer"
 WRITER_SUB = f"repo:{CNESDATA}:environment:production"
 WRITER_REF = f"{CNESDATA}/.github/workflows/phase-a-prepare.yml@refs/heads/main"
 CLUSTER = f"arn:aws:ecs:us-east-2:{ACCOUNT}:cluster/cnesdata-prod"
@@ -161,6 +162,8 @@ def test_trust_do_observador_fixa_sub_aud_x_r_e_prazo_sem_curinga(native):
                    {f"{OIDC}:job_workflow_ref": f"{OBSERVER_REUSABLE}@refs/heads/main"},
                    {f"{OIDC}:sub": f"repo:{INFRA}:ref:refs/heads/main"},
                    {f"{OIDC}:sub": f"repo:{CNESDATA}:environment:cnesdata-observer"},
+                   {f"{OIDC}:sub": f"repo:{INFRA}:environment:cnesdata-observer"},
+                   {f"{OIDC}:sub": "repo:VINIClUS@1/cnesdata-delivery@2:environment:cnesdata-observer"},
                    {f"{OIDC}:aud": "https://github.com/VINIClUS"},
                    {"aws:CurrentTime": DEADLINE}):
         assert not allowed(trust, "sts:AssumeRoleWithWebIdentity", "*", good | change), change

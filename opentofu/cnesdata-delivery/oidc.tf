@@ -1,5 +1,7 @@
 locals {
   producer_repository = "VINIClUS/cnesdata-delivery"
+  # GitHub issues the immutable sub (owner and repo IDs) for this repository; there is no opt-out.
+  producer_subject = "VINIClUS@124298687/cnesdata-delivery@1492912823"
 }
 
 locals {

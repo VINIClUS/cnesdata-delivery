@@ -30,7 +30,7 @@ resource "aws_iam_role" "observer" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud"              = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub"              = "repo:${local.producer_repository}:environment:cnesdata-observer"
+          "token.actions.githubusercontent.com:sub"              = "repo:${local.producer_subject}:environment:cnesdata-observer"
           "token.actions.githubusercontent.com:job_workflow_ref" = "${local.producer_repository}/.github/workflows/reusable-cnesdata-observer.yml@${var.observer.workflow_sha}"
         }
         DateLessThan = { "aws:CurrentTime" = var.github_delivery.enabled_until }

@@ -6,6 +6,9 @@ from tools.cnesdata_delivery import contract as c, ext2_transport, host_gate
 
 ROOT = Path(__file__).resolve().parents[1]
 OWNER, NAME = c.PRODUCER_REPOSITORY.split("/")
+# Immutable OIDC `sub` repository segment: created after 2026-07-15, so GitHub always adds the owner and
+# repo IDs and offers no opt-out. Kept out of tools/ because that tree is the pinned surface of X*.
+SUBJECT = "VINIClUS@124298687/cnesdata-delivery@1492912823"
 WORKFLOWS = sorted((ROOT / ".github/workflows").glob("reusable-cnesdata-*.yml")) + [
     ROOT / ".github/workflows/cnesdata-producers.yml",
     ROOT / ".github/workflows/cnesdata-baseline-commitments.yml",
@@ -38,6 +41,17 @@ def test_local_do_opentofu_e_igual_a_constante():
     text = (TOFU / "oidc.tf").read_text()
     assert re.findall(r'producer_repository = "([^"]+)"', text) == [c.PRODUCER_REPOSITORY]
 
+
+
+def test_sujeito_oidc_do_opentofu_e_o_imutavel_do_repositorio():
+    # Repositório criado depois de 2026-07-15: o GitHub emite o `sub` com owner e repo IDs, sem opt-out.
+    text = (TOFU / "oidc.tf").read_text()
+    assert re.findall(r'producer_subject = "([^"]+)"', text) == [SUBJECT]
+    assert re.fullmatch(rf"{OWNER}@\d+/{NAME}@\d+", SUBJECT)
+    assert re.sub(r"@\d+", "", SUBJECT) == c.PRODUCER_REPOSITORY
+    observer = (TOFU / "oidc-observer.tf").read_text()
+    assert '"repo:${local.producer_subject}:environment:cnesdata-observer"' in observer
+    assert '"repo:${local.producer_repository}:environment:' not in observer
 
 def test_identidade_nos_workflows_e_igual_a_constante():
     seen = 0
