@@ -219,10 +219,8 @@ def test_host_gate_esgota_5xx_da_api_com_o_mesmo_valueerror_de_antes(monkeypatch
 
 
 def test_apply_e_admitido_a_200_segundos_numa_janela_de_330():
-    import inspect
     from tools.cnesdata_delivery import lifecycle_runtime as lr
-    source = inspect.getsource(lr)
-    apply_timeout = int(source.split('output=temp / "apply.log", timeout=')[1].split(")")[0])
+    apply_timeout = lr.APPLY_SECONDS_CAP
     stages = {"phase-b": 360, "api": 300, "static": 180, "unit": 150, "phase-c-recovery": 375,
               "phase-c-audit": 330, "final": 90}
     windows = {"stages": stages, "fixed_deadline_seconds": sum(stages.values()) + lc.FINAL_RESERVE}
