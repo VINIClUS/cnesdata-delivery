@@ -2,6 +2,7 @@
 import base64
 import binascii
 import datetime
+import hashlib
 import importlib.util
 import json
 import pathlib
@@ -234,6 +235,49 @@ def unit_dispatch_steps(start, *, read, write, admit, live, launch):
     for request in product.confirm_requests(start, permit, execution):
         write("update_item", request)
     return permit, execution
+
+
+UNIT_TERMINAL_STATUSES = frozenset({"SUCCEEDED", "FAILED", "TIMED_OUT", "ABORTED"})
+_RELEASE_REMOVE = "#holder_tenant, #holder_run, #holder_dispatch, #acquired, #lease, #generation, #request, #start, #fence_version, #execution_ref, #canary"
+_RELEASE_NAMES = {"#token": "token", "#holder_tenant": "holder_tenant_id", "#holder_run": "holder_run_id",
+                  "#holder_dispatch": "holder_dispatch_id", "#acquired": "acquired_at", "#lease": "lease_until",
+                  "#generation": "generation", "#request": "request_sha256", "#start": "start_state",
+                  "#fence_version": "fence_version", "#execution_ref": "execution_ref", "#canary": "canary_promotion_id",
+                  "#updated": "updated_at", "#settlement": "settlement"}
+
+
+def unit_release_request(start, permit, execution, now):
+    """The product release_unit_permit(TERMINAL) of the unit permit this keeper acquired, over the execution it started: the
+    product gate's REMOVE of the holder and SET of the settlement proof (the dispatch_admission _release receipt), under its
+    CAS on the token and generation, narrowed to this dispatch, this execution_ref and this request_sha256.
+
+    Args: start the UnitStart; permit the StartPermit; execution the DescribeExecution reply of the exact execution ARN, in a
+    terminal status; now the aware UTC instant. Returns: the UpdateItem request. Raises: ValueError on a non-terminal or
+    foreign execution, before any request.
+    """
+    product, keys = product_dispatch(), _product_module(_PRODUCT_KEYS)
+    dispatch, claim = start.dispatch, product.start_claim(start.dispatch, permit.token, permit.fence_version, start.promotion_id)
+    ref = execution.get("executionArn") if type(execution) is dict else None
+    c.require(type(ref) is str and execution["status"] in UNIT_TERMINAL_STATUSES and execution.get("name") == dispatch.dispatch_id
+              and execution.get("input") == product.start_execution(dispatch)["input"]
+              and hashlib.sha256(execution["input"].encode()).hexdigest() == claim["request_sha256"], "mode unit release execution")
+    stamp = now.isoformat().replace("+00:00", "Z")
+    proof = {"dispatch_id": dispatch.dispatch_id, "tenant_id": dispatch.tenant_id, "run_id": dispatch.run_id,
+             "token": permit.token, "generation": claim["generation"], "request_sha256": claim["request_sha256"],
+             "execution_ref": ref, "resolution": "TERMINAL", "observed_at": stamp, "send_disabled_at": stamp,
+             "observation": execution}
+    text = json.dumps(proof, sort_keys=True, separators=(",", ":")) + "\n"
+    condition = ("#token = :token AND attribute_exists(#holder_dispatch) AND #generation = :generation "
+                 "AND #holder_dispatch = :dispatch AND #execution_ref = :ref AND #request = :request")
+    expression = f"REMOVE {_RELEASE_REMOVE} SET #updated = :now, #settlement = :settlement"
+    values = {":token": {"N": str(permit.token)}, ":generation": {"N": str(claim["generation"])},
+              ":dispatch": {"S": dispatch.dispatch_id}, ":ref": {"S": ref}, ":request": {"S": claim["request_sha256"]},
+              ":now": {"S": keys.timestamp(now)}, ":settlement": {"S": text}}
+    used = expression + " " + condition
+    return {"TableName": start.table, "Key": keys.item_key(*product.SEMAPHORE_KEY), "UpdateExpression": expression,
+            "ConditionExpression": condition,
+            "ExpressionAttributeNames": {name: native for name, native in _RELEASE_NAMES.items() if name in used},
+            "ExpressionAttributeValues": values}
 
 
 def _unit_permit(start, fence, semaphore):
@@ -1483,11 +1527,31 @@ class ModeBroker:
         self._dispatched = True
         journal.guard()
         c.require(self.clock() + 20 < min(self.session.deadline, self.wait.deadline), "mode finite SDK request/window")
-        unit_dispatch_steps(plan.start, read=self._unit_read, write=self._unit_write, admit=self._unit_admit,
-                            live=self._unit_live, launch=self._unit_launch)
-        observed = self._unit_observe(self._unit_wait())
+        if plan is None:
+            raise ValueError("mode method outside table")
+        permit, _ = unit_dispatch_steps(plan.start, read=self._unit_read, write=self._unit_write, admit=self._unit_admit,
+                                        live=self._unit_live, launch=self._unit_launch)
+        execution = self._unit_wait()
+        self._unit_release(permit, execution)
+        observed = self._unit_observe(execution)
         self.unit_observed = observed
         return c.loads(c.canonical(observed), canonical=True)
+
+    def _unit_release(self, permit, execution):
+        """The canary has no coordinator to settle its permit (the product recover-once cannot touch a synthetic holder), so
+        the keeper releases the one it acquired, as the product would: only for the exact execution it started, once that
+        execution is terminal. A running, absent or foreign execution leaves the permit held and the observe refuses it."""
+        plan = self.unit
+        if not (type(execution) is dict and execution.get("status") in UNIT_TERMINAL_STATUSES
+                and execution.get("executionArn") == plan.execution
+                and execution.get("stateMachineArn") == self.scope["resources"]["machine_arn"]):
+            return
+        now = datetime.datetime.fromtimestamp(self.clock(), datetime.timezone.utc)
+        try:
+            request = unit_release_request(plan.start, permit, execution, now)
+        except ValueError:
+            return
+        self._unit_call("dynamodb", "update_item", request)
 
     def _unit_observe(self, execution):
         observe, plan = product_unit_observe(), self.unit

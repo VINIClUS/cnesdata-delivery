@@ -1,6 +1,7 @@
 """P16b Q1b (c-1125-p16b-repin item 2, ruling 7): ModeBroker.dispatch_unit, the unit-start sequence journaled on ux with
 C1 per request, the dispatch-unit frame, B3 on a fresh clock, the exact StartExecution and the bounded wait on uw."""
 import copy
+import hashlib
 import datetime
 import json
 import re
@@ -102,6 +103,10 @@ def _projected(arn):
             "overrides": {"containerOverrides": [{"name": "processor", "environment": [{"name": "UNIT_ID", "value": arn[-32:]}]}]}}
 
 
+class _Refused(Exception):
+    response = {"Error": {"Code": "ConditionalCheckFailedException"}, "ResponseMetadata": {"HTTPStatusCode": 400}}
+
+
 class _Dynamo:
     def __init__(self, record, *, statuses=("RUNNING", "SUCCEEDED"), execution=None, after=None, output=None,
                  described=None, terminal=None):
@@ -118,6 +123,7 @@ class _Dynamo:
         for key, item in self.items.items():
             item.update({"pk": {"S": key[0]}, "sk": {"S": key[1]}})
         self.calls, self.statuses, self.execution, self.after = [], list(statuses), execution, after or {}
+        self.inputs, self.releases = {}, []
         self.uw, self.terminal, self.described = [], terminal, described
         tasks = [{"TaskArn": TASK_PREFIX + task_id, "LastStatus": "STOPPED"} for task_id in TASK_IDS]
         self.output_text = json.dumps(tasks if output is None else output)
@@ -132,13 +138,19 @@ class _Dynamo:
             return self._item(parameters)
         if name == "start_execution":
             arn = self.execution or MACHINE.replace(":stateMachine:", ":execution:") + ":" + parameters["name"]
+            self.inputs[arn] = parameters["input"]
             return {"executionArn": arn, "startDate": datetime.datetime.fromtimestamp(NOW, datetime.timezone.utc),
                     "ResponseMetadata": _metadata()}
+        if name == "update_item" and parameters["Key"]["pk"]["S"] == "ENV#prod#SEMAPHORE":
+            self._semaphore_update(parameters)
         for action in parameters.get("TransactItems", []):
             if "Put" in action:
                 item = action["Put"]["Item"]
                 self.items[(item["pk"]["S"], item["sk"]["S"])] = copy.deepcopy(item)
             update = action.get("Update")
+            if update is not None and ":generation" in update["ExpressionAttributeValues"] and ":starting" in update["ExpressionAttributeValues"]:
+                values = update["ExpressionAttributeValues"]
+                self.items[("ENV#prod#SEMAPHORE", "UNIT")] |= {"generation": values[":generation"], "request_sha256": values[":request"]}
             if update is not None and "ADD #token :one" in update["UpdateExpression"]:
                 values = update["ExpressionAttributeValues"]
                 self.items[("ENV#prod#SEMAPHORE", "UNIT")] = {
@@ -149,6 +161,23 @@ class _Dynamo:
         if name == "transact_write_items" and hook is not None:
             hook(self)
         return {"ResponseMetadata": _metadata()}
+
+    def _semaphore_update(self, parameters):
+        """Just enough of the product gate: bind keeps the execution, a release is a CAS on the permit it names."""
+        item, values = self.items[("ENV#prod#SEMAPHORE", "UNIT")], parameters["ExpressionAttributeValues"]
+        expression = parameters["UpdateExpression"]
+        if expression.startswith("SET #execution_ref = :ref"):
+            item["execution_ref"] = values[":ref"]
+        if expression.startswith("REMOVE"):
+            self.releases.append(parameters)
+            held = (item.get("token"), item.get("holder_dispatch_id"), item.get("execution_ref"), item.get("generation"),
+                    item.get("request_sha256"))
+            want = (values[":token"], values.get(":dispatch"), values.get(":ref"), values.get(":generation"), values.get(":request"))
+            if "holder_dispatch_id" not in item or held != want:
+                raise _Refused()
+            for key in [key for key in item if key not in ("pk", "sk", "token")]:
+                del item[key]
+            item["settlement"] = values[":settlement"]
 
     def _commit(self, dispatch_id):
         for unit in _units():
@@ -171,7 +200,8 @@ class _Dynamo:
         moment = datetime.datetime.fromtimestamp(NOW, datetime.timezone.utc)
         response = {"executionArn": parameters["executionArn"], "stateMachineArn": MACHINE,
                     "name": parameters["executionArn"].rsplit(":", 1)[1], "status": status, "startDate": moment,
-                    "input": "{}", "ResponseMetadata": _metadata()}
+                    "input": self.inputs.get(parameters["executionArn"], "{}"),
+                    "ResponseMetadata": _metadata()}
         if status == "SUCCEEDED":
             self._commit(response["name"])
             response["output"] = self.output_text
@@ -274,7 +304,8 @@ def test_dispatch_unit_faz_a_sequencia_no_ux_e_no_uw_espera_descreve_as_tasks_e_
     reads, arns = _reads(plan), [TASK_PREFIX + task_id for task_id in sorted(TASK_IDS)]
     assert set(reply) == {"execution", "tasks", "failures", "outputs"}
     assert reply["execution"] == {"executionArn": plan.execution, "stateMachineArn": MACHINE,
-                                  "name": plan.start.dispatch.dispatch_id, "status": "SUCCEEDED", "input": "{}",
+                                  "name": plan.start.dispatch.dispatch_id, "status": "SUCCEEDED",
+                                  "input": table.inputs[plan.execution],
                                   "output": table.output_text}
     assert reply["tasks"] == [_projected(arn) for arn in arns] and reply["failures"] == []
     items = [table.items[(read["Key"]["pk"]["S"], read["Key"]["sk"]["S"])] for read in reads]
@@ -687,3 +718,119 @@ def test_passo_unit_task_sem_tasks_no_slot_recusa(monkeypatch):
     _dispatch(broker)
     with pytest.raises(ValueError, match="^mode step receipt$"):
         journal.observe("unit-task", _product_text(_projected(TASK_PREFIX + "0" * 32)))
+
+
+SEMAPHORE = ("ENV#prod#SEMAPHORE", "UNIT")
+RELEASED = {"pk", "sk", "token", "settlement"}
+
+
+def _held(table):
+    return "holder_dispatch_id" in table.items[SEMAPHORE]
+
+
+def _settlement(table):
+    return json.loads(table.items[SEMAPHORE]["settlement"]["S"])
+
+
+def test_permit_do_unit_e_liberado_depois_da_execucao_terminal_e_antes_de_ler_os_outputs(monkeypatch):
+    """S51: the matched execution ended SUCCEEDED but the permit stayed held, so the product refused fence=permit_in_flight."""
+    broker, journal, table, plan = _world(monkeypatch)
+    _dispatch(broker)
+    names = _names(table)
+    assert not _held(table) and set(table.items[SEMAPHORE]) == RELEASED and len(table.releases) == 1
+    last_describe = len(names) - 1 - names[::-1].index("describe_execution")
+    release = next(index for index, call in enumerate(table.calls) if call[1] is table.releases[0] or call[1] == table.releases[0])
+    assert release == last_describe + 1 and names[release + 1:] == ["describe_tasks", "get_item", "get_item"]
+    assert len(journal.call_receipts) == len(table.calls) and broker.uncertainty == []
+
+
+def test_liquidacao_do_permit_tem_o_formato_do_produto_e_a_prova_da_execucao(monkeypatch):
+    broker, _, table, plan = _world(monkeypatch)
+    _dispatch(broker)
+    dispatch, receipt = plan.start.dispatch, _settlement(table)
+    expected = {"dispatch_id": dispatch.dispatch_id, "tenant_id": TENANT_ID, "run_id": RUN_ID, "token": 1, "generation": 1,
+                "request_sha256": hashlib.sha256(table.inputs[plan.execution].encode()).hexdigest(),
+                "execution_ref": plan.execution, "resolution": "TERMINAL"}
+    assert {key: receipt[key] for key in expected} == expected
+    assert receipt["observed_at"] == receipt["send_disabled_at"] and receipt["observed_at"].endswith("Z")
+    assert receipt["observation"]["executionArn"] == plan.execution and receipt["observation"]["status"] == "SUCCEEDED"
+    assert receipt["observation"]["input"] == table.inputs[plan.execution]
+    raw = table.items[SEMAPHORE]["settlement"]["S"]
+    assert raw == json.dumps(receipt, sort_keys=True, separators=(",", ":")) + "\n"
+
+
+def test_pedido_de_liberacao_e_o_release_do_produto_com_a_cas_do_permit_da_execucao(monkeypatch):
+    broker, _, table, plan = _world(monkeypatch)
+    _dispatch(broker)
+    request = table.releases[0]
+    assert request["TableName"] == TABLE and request["Key"] == {"pk": {"S": SEMAPHORE[0]}, "sk": {"S": SEMAPHORE[1]}}
+    assert request["UpdateExpression"] == (
+        "REMOVE #holder_tenant, #holder_run, #holder_dispatch, #acquired, #lease, #generation, #request, #start, "
+        "#fence_version, #execution_ref, #canary SET #updated = :now, #settlement = :settlement")
+    assert request["ConditionExpression"] == (
+        "#token = :token AND attribute_exists(#holder_dispatch) AND #generation = :generation "
+        "AND #holder_dispatch = :dispatch AND #execution_ref = :ref AND #request = :request")
+    values = request["ExpressionAttributeValues"]
+    assert values[":token"] == {"N": "1"} and values[":generation"] == {"N": "1"}
+    assert values[":dispatch"] == {"S": plan.start.dispatch.dispatch_id} and values[":ref"] == {"S": plan.execution}
+    assert set(request["ExpressionAttributeNames"].values()) >= {"token", "holder_dispatch_id", "execution_ref", "generation",
+                                                                 "request_sha256", "settlement"}
+
+
+@pytest.mark.parametrize("status", ["FAILED", "TIMED_OUT", "ABORTED"])
+def test_execucao_terminal_sem_sucesso_tambem_libera_o_permit(monkeypatch, status):
+    broker, _, table, _ = _world(monkeypatch, statuses=("RUNNING", status))
+    _dispatch(broker)
+    assert not _held(table) and _settlement(table)["observation"]["status"] == status
+
+
+def _tampered(broker, **changes):
+    original = broker._unit_wait
+    broker._unit_wait = lambda: original() | changes
+
+
+@pytest.mark.parametrize("changes", [
+    {"status": "RUNNING"},
+    {"executionArn": MACHINE.replace(":stateMachine:", ":execution:") + ":outro"},
+    {"name": "outro"},
+    {"input": "{}"},
+    {"stateMachineArn": MACHINE + "-outra"},
+], ids=["nao-terminal", "arn", "nome", "input", "maquina"])
+def test_execucao_nao_terminal_ou_diferente_da_despachada_nao_libera_o_permit(monkeypatch, changes):
+    broker, _, table, _ = _world(monkeypatch)
+    _tampered(broker, **changes)
+    try:
+        _dispatch(broker)
+    except ValueError:
+        pass
+    assert _held(table) and table.releases == [] and "settlement" not in table.items[SEMAPHORE]
+
+
+def test_cas_recusada_do_permit_nao_libera_o_do_outro_detentor_e_a_operacao_falha(monkeypatch):
+    def rival(table):
+        table.items[SEMAPHORE]["holder_dispatch_id"] = {"S": "f" * 16}
+    broker, _, table, _ = _world(monkeypatch, terminal=rival)
+    with pytest.raises(ValueError, match="^mode native SDK outcome unknown$"):
+        _dispatch(broker)
+    assert table.items[SEMAPHORE]["holder_dispatch_id"] == {"S": "f" * 16} and "settlement" not in table.items[SEMAPHORE]
+    assert "describe_tasks" not in _names(table) and broker.unit_observed is None
+
+
+def test_liberacao_fora_dos_alvos_do_c1_recusa_antes_do_sdk(monkeypatch):
+    broker, _, table, _ = _world(monkeypatch)
+    original = _mb().unit_release_request
+
+    def shifted(*args, **kwargs):
+        request = original(*args, **kwargs)
+        return request | {"Key": {"pk": request["Key"]["pk"], "sk": {"S": "OUTRO"}}}
+    monkeypatch.setattr(_mb(), "unit_release_request", shifted)
+    with pytest.raises(ValueError, match="^mode unit dispatch call$"):
+        _dispatch(broker)
+    assert table.releases == [] and _held(table)
+
+
+def test_liberacao_so_usa_as_acoes_ja_concedidas_ao_ux(monkeypatch):
+    """No IAM growth: the release is an UpdateItem on the SEMAPHORE key the confirm already updates."""
+    broker, _, _, plan = _world(monkeypatch)
+    action = ("UpdateItem", TABLE, SEMAPHORE[0], SEMAPHORE[1])
+    assert action in plan.targets
