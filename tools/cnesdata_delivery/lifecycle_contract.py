@@ -1655,8 +1655,10 @@ CREATE_DEFAULTS = {
 # dotted paths, with the zero value the provider stores at create when the configuration leaves them unset
 # (contract.applied_state). Proof sha256 c445fd53bf26e75f37cb54c00a0e1e6891b6f554e62c4ba5a33008632fd6c24e.
 CREATE_ZERO_VALUES = {
+    # An event rule with neither state nor is_enabled configured is created ENABLED and both are stored so
+    # (observed in the applied phase-c-recovery state); they are not the schema zero.
     "aws_cloudwatch_event_rule": {"description": "", "event_bus_name": "", "event_pattern": "",
-        "force_destroy": False, "is_enabled": False, "role_arn": "", "schedule_expression": "", "state": "",
+        "force_destroy": False, "is_enabled": True, "role_arn": "", "schedule_expression": "", "state": "ENABLED",
         "tags": {}},
     "aws_cloudwatch_metric_alarm": {"actions_enabled": False, "alarm_actions": [], "alarm_description": "",
         "comparison_operator": "", "datapoints_to_alarm": 0, "dimensions": {},
