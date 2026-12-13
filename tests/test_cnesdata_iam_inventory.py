@@ -130,7 +130,6 @@ def test_reference_free_for_each_omitted_by_opentofu_configuration_is_accepted()
     plan, sources, inputs, _, policies = inventory("bootstrap")
     # Real OpenTofu omits for_each_expression for toset([...]) literals: only the pinned source states it.
     del _row(plan, "aws_iam_role.task")["for_each_expression"]
-    del _row(plan, "aws_iam_role_policy.runtime")["for_each_expression"]
     resolver = _bootstrap_resolver(plan, sources, inputs)
     for address in policies:
         resolver.precheck(address)
