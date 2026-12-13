@@ -538,6 +538,8 @@ def test_execute_binds_protected_step_to_original_approval_before_apply(tmp_path
         window = store.value["lifecycle"]
         def check(self, *args):
             pass
+        def apply_seconds(self):
+            return 90
         def run(self, command, **kwargs):
             commands.append(command[1])
             if command[1] == "apply" and not after_apply:

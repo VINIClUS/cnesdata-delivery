@@ -1008,6 +1008,10 @@ class LifecycleWatchdog(Watchdog):
     def admit(self):
         self.check()
 
+    def apply_seconds(self):
+        """The `tofu apply` timeout admitted by the window right now; see apply_seconds()."""
+        return apply_seconds(self.window, self.credential_deadline, self.clock())
+
     def run(self, command, *, cwd, env, output, timeout=1800, mutating=True):
         self.check()
         lc.phase_capacity(self.window, now=self.clock(), credential_deadline=self.credential_deadline,
@@ -1610,7 +1614,7 @@ def execute(role):
             session_owner.verify_managed(aws, authority, c.instant(os.environ["AWS_CREDENTIAL_EXPIRATION"]))
             guard.run([tofu, "apply", "-input=false", "-lock-timeout=20s", str(temp / "plan.bin")],
                       cwd=root, env=env, output=temp / "apply.log",
-                      timeout=apply_seconds(guard.window, guard.credential_deadline, guard.clock()))
+                      timeout=guard.apply_seconds())
             after_raw, after_object = aws.get_state()
             state = c.loads(after_raw, state=True)
             c.applied_state(plan, state)
