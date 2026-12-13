@@ -1,0 +1,1540 @@
+{
+ "configuration": {
+  "root_module": {
+   "module_calls": {
+    "schedulers": {
+     "expressions": {
+      "account_id": {
+       "constant_value": "111122223333"
+      },
+      "alarm_actions": {
+       "constant_value": [
+        "arn:aws:sns:us-east-2:111122223333:example-prod-operator-alarms"
+       ]
+      },
+      "audit_task_definition_arn": {
+       "constant_value": "arn:aws:ecs:us-east-2:111122223333:task-definition/example-prod-processor-audit:7"
+      },
+      "cluster_arn": {
+       "constant_value": "arn:aws:ecs:us-east-2:111122223333:cluster/example-prod-processor"
+      },
+      "execution_role_arn": {
+       "constant_value": "arn:aws:iam::111122223333:role/example-prod-processor-execution"
+      },
+      "name_prefix": {
+       "constant_value": "example-prod"
+      },
+      "public_subnet_ids": {
+       "constant_value": [
+        "subnet-0123456789abcdef0"
+       ]
+      },
+      "recovery_task_definition_arn": {
+       "constant_value": "arn:aws:ecs:us-east-2:111122223333:task-definition/example-prod-processor-recovery:51"
+      },
+      "security_group_id": {
+       "constant_value": "sg-0123456789abcdef0"
+      },
+      "task_role_arns": {
+       "constant_value": {
+        "audit": "arn:aws:iam::111122223333:role/example-prod-processor-audit",
+        "recovery": "arn:aws:iam::111122223333:role/example-prod-processor-recovery"
+       }
+      }
+     },
+     "module": {
+      "outputs": {
+       "alarm_names": {
+        "description": "Alarm names for the cost and alerting module.",
+        "expression": {
+         "references": [
+          "aws_cloudwatch_metric_alarm.repeated_failure",
+          "aws_cloudwatch_metric_alarm.lost_invocation",
+          "aws_cloudwatch_metric_alarm.outbox_backlog"
+         ]
+        }
+       },
+       "freeze_excluded_role_names": {
+        "description": "Scheduler roles a cost freeze must not restrict: audit delivery continues.",
+        "expression": {
+         "references": [
+          "local.modes",
+          "aws_iam_role.scheduler"
+         ]
+        }
+       },
+       "freeze_target_role_names": {
+        "description": "Scheduler roles a cost freeze may restrict: recovery only.",
+        "expression": {
+         "references": [
+          "local.modes",
+          "aws_iam_role.scheduler"
+         ]
+        }
+       },
+       "freeze_target_schedule_arns": {
+        "description": "Schedules a cost freeze may stop: recovery only.",
+        "expression": {
+         "references": [
+          "local.scheduled",
+          "aws_scheduler_schedule.mode"
+         ]
+        }
+       },
+       "schedule_arns": {
+        "description": "Schedule ARNs keyed by mode; empty until a revision is supplied.",
+        "expression": {
+         "references": [
+          "aws_scheduler_schedule.mode"
+         ]
+        }
+       },
+       "scheduler_role_arns": {
+        "description": "Scheduler execution role ARNs keyed by mode.",
+        "expression": {
+         "references": [
+          "aws_iam_role.scheduler"
+         ]
+        }
+       },
+       "scheduler_role_names": {
+        "description": "Scheduler execution role names keyed by mode.",
+        "expression": {
+         "references": [
+          "aws_iam_role.scheduler"
+         ]
+        }
+       },
+       "task_hour_budget": {
+        "description": "Scheduled task-hours per 30 days; the limit is an alarm target, never a start gate.",
+        "expression": {
+         "references": [
+          "local.monthly_task_hour_limit",
+          "local.hours_per_mode_30_days",
+          "local.hours_per_mode_30_days",
+          "local.hours_per_mode_30_days",
+          "local.monthly_task_hour_limit",
+          "local.hours_per_mode_30_days",
+          "local.billed_minutes_per_run",
+          "local.cadence_minutes"
+         ]
+        }
+       }
+      },
+      "resources": [
+       {
+        "address": "aws_cloudwatch_event_rule.task_outcome",
+        "expressions": {
+         "event_pattern": {
+          "references": [
+           "each.value.detail",
+           "each.value",
+           "var.cluster_arn",
+           "var.name_prefix",
+           "each.value.mode",
+           "each.value"
+          ]
+         },
+         "name": {
+          "references": [
+           "var.name_prefix",
+           "each.key"
+          ]
+         }
+        },
+        "for_each_expression": {
+         "references": [
+          "local.task_events_scheduled"
+         ]
+        },
+        "mode": "managed",
+        "name": "task_outcome",
+        "provider_config_key": "aws",
+        "schema_version": 1,
+        "type": "aws_cloudwatch_event_rule"
+       },
+       {
+        "address": "aws_cloudwatch_metric_alarm.lost_invocation",
+        "expressions": {
+         "alarm_actions": {
+          "references": [
+           "var.alarm_actions"
+          ]
+         },
+         "alarm_description": {
+          "references": [
+           "each.key"
+          ]
+         },
+         "alarm_name": {
+          "references": [
+           "var.name_prefix",
+           "each.key"
+          ]
+         },
+         "comparison_operator": {
+          "constant_value": "GreaterThanOrEqualToThreshold"
+         },
+         "evaluation_periods": {
+          "constant_value": 1
+         },
+         "metric_query": [
+          {
+           "expression": {
+            "constant_value": "target_errors + dropped"
+           },
+           "id": {
+            "constant_value": "lost"
+           },
+           "label": {
+            "constant_value": "lost invocations"
+           },
+           "return_data": {
+            "constant_value": true
+           }
+          }
+         ],
+         "threshold": {
+          "constant_value": 1
+         },
+         "treat_missing_data": {
+          "constant_value": "notBreaching"
+         }
+        },
+        "for_each_expression": {
+         "references": [
+          "local.scheduled"
+         ]
+        },
+        "mode": "managed",
+        "name": "lost_invocation",
+        "provider_config_key": "aws",
+        "schema_version": 1,
+        "type": "aws_cloudwatch_metric_alarm"
+       },
+       {
+        "address": "aws_cloudwatch_metric_alarm.outbox_backlog",
+        "count_expression": {
+         "references": [
+          "local.scheduled"
+         ]
+        },
+        "expressions": {
+         "alarm_actions": {
+          "references": [
+           "var.alarm_actions"
+          ]
+         },
+         "alarm_description": {
+          "constant_value": "No successful dispatch pass in two consecutive hourly windows."
+         },
+         "alarm_name": {
+          "references": [
+           "var.name_prefix"
+          ]
+         },
+         "comparison_operator": {
+          "constant_value": "LessThanThreshold"
+         },
+         "datapoints_to_alarm": {
+          "constant_value": 2
+         },
+         "dimensions": {
+          "references": [
+           "aws_cloudwatch_event_rule.task_outcome[\"audit_succeeded\"].name",
+           "aws_cloudwatch_event_rule.task_outcome[\"audit_succeeded\"]",
+           "aws_cloudwatch_event_rule.task_outcome"
+          ]
+         },
+         "evaluation_periods": {
+          "constant_value": 2
+         },
+         "metric_name": {
+          "constant_value": "TriggeredRules"
+         },
+         "namespace": {
+          "constant_value": "AWS/Events"
+         },
+         "period": {
+          "constant_value": 3600
+         },
+         "statistic": {
+          "constant_value": "Sum"
+         },
+         "threshold": {
+          "constant_value": 1
+         },
+         "treat_missing_data": {
+          "constant_value": "breaching"
+         }
+        },
+        "mode": "managed",
+        "name": "outbox_backlog",
+        "provider_config_key": "aws",
+        "schema_version": 1,
+        "type": "aws_cloudwatch_metric_alarm"
+       },
+       {
+        "address": "aws_cloudwatch_metric_alarm.repeated_failure",
+        "expressions": {
+         "alarm_actions": {
+          "references": [
+           "var.alarm_actions"
+          ]
+         },
+         "alarm_description": {
+          "references": [
+           "each.key"
+          ]
+         },
+         "alarm_name": {
+          "references": [
+           "var.name_prefix",
+           "each.key"
+          ]
+         },
+         "comparison_operator": {
+          "constant_value": "GreaterThanOrEqualToThreshold"
+         },
+         "datapoints_to_alarm": {
+          "constant_value": 2
+         },
+         "dimensions": {
+          "references": [
+           "aws_cloudwatch_event_rule.task_outcome",
+           "each.value"
+          ]
+         },
+         "evaluation_periods": {
+          "constant_value": 2
+         },
+         "metric_name": {
+          "constant_value": "TriggeredRules"
+         },
+         "namespace": {
+          "constant_value": "AWS/Events"
+         },
+         "period": {
+          "constant_value": 3600
+         },
+         "statistic": {
+          "constant_value": "Sum"
+         },
+         "threshold": {
+          "constant_value": 1
+         },
+         "treat_missing_data": {
+          "constant_value": "notBreaching"
+         }
+        },
+        "for_each_expression": {
+         "references": [
+          "local.scheduled"
+         ]
+        },
+        "mode": "managed",
+        "name": "repeated_failure",
+        "provider_config_key": "aws",
+        "schema_version": 1,
+        "type": "aws_cloudwatch_metric_alarm"
+       },
+       {
+        "address": "aws_iam_role.scheduler",
+        "expressions": {
+         "assume_role_policy": {
+          "references": [
+           "var.account_id",
+           "local.schedule_group_arns_by_mode",
+           "each.key"
+          ]
+         },
+         "name": {
+          "references": [
+           "var.name_prefix",
+           "each.key"
+          ]
+         }
+        },
+        "for_each_expression": {
+         "references": [
+          "local.modes"
+         ]
+        },
+        "mode": "managed",
+        "name": "scheduler",
+        "provider_config_key": "aws",
+        "schema_version": 0,
+        "type": "aws_iam_role"
+       },
+       {
+        "address": "aws_iam_role_policy.run",
+        "expressions": {
+         "name": {
+          "references": [
+           "var.name_prefix",
+           "each.key"
+          ]
+         },
+         "policy": {
+          "references": [
+           "each.value.revision",
+           "each.value",
+           "var.cluster_arn",
+           "var.task_role_arns",
+           "each.key",
+           "var.execution_role_arn"
+          ]
+         },
+         "role": {
+          "references": [
+           "aws_iam_role.scheduler",
+           "each.key"
+          ]
+         }
+        },
+        "for_each_expression": {
+         "references": [
+          "local.modes"
+         ]
+        },
+        "mode": "managed",
+        "name": "run",
+        "provider_config_key": "aws",
+        "schema_version": 0,
+        "type": "aws_iam_role_policy"
+       },
+       {
+        "address": "aws_scheduler_schedule.mode",
+        "depends_on": [
+         "aws_iam_role_policy.run"
+        ],
+        "expressions": {
+         "flexible_time_window": [
+          {
+           "mode": {
+            "constant_value": "OFF"
+           }
+          }
+         ],
+         "group_name": {
+          "references": [
+           "aws_scheduler_schedule_group.mode",
+           "each.key"
+          ]
+         },
+         "name": {
+          "references": [
+           "var.name_prefix",
+           "each.key"
+          ]
+         },
+         "schedule_expression": {
+          "references": [
+           "local.cadence_minutes"
+          ]
+         },
+         "state": {
+          "constant_value": "ENABLED"
+         },
+         "target": [
+          {
+           "arn": {
+            "references": [
+             "var.cluster_arn"
+            ]
+           },
+           "ecs_parameters": [
+            {
+             "enable_ecs_managed_tags": {
+              "constant_value": false
+             },
+             "enable_execute_command": {
+              "constant_value": false
+             },
+             "launch_type": {
+              "constant_value": "FARGATE"
+             },
+             "network_configuration": [
+              {
+               "assign_public_ip": {
+                "constant_value": true
+               },
+               "security_groups": {
+                "references": [
+                 "var.security_group_id"
+                ]
+               },
+               "subnets": {
+                "references": [
+                 "var.public_subnet_ids"
+                ]
+               }
+              }
+             ],
+             "task_count": {
+              "constant_value": 1
+             },
+             "task_definition_arn": {
+              "references": [
+               "each.value.revision",
+               "each.value"
+              ]
+             }
+            }
+           ],
+           "retry_policy": [
+            {
+             "maximum_event_age_in_seconds": {
+              "constant_value": 900
+             },
+             "maximum_retry_attempts": {
+              "constant_value": 0
+             }
+            }
+           ],
+           "role_arn": {
+            "references": [
+             "local.role_arns_by_mode",
+             "each.key"
+            ]
+           }
+          }
+         ]
+        },
+        "for_each_expression": {
+         "references": [
+          "local.scheduled"
+         ]
+        },
+        "mode": "managed",
+        "name": "mode",
+        "provider_config_key": "aws",
+        "schema_version": 0,
+        "type": "aws_scheduler_schedule"
+       },
+       {
+        "address": "aws_scheduler_schedule_group.mode",
+        "expressions": {
+         "name": {
+          "references": [
+           "var.name_prefix",
+           "each.key"
+          ]
+         }
+        },
+        "for_each_expression": {
+         "references": [
+          "local.scheduled"
+         ]
+        },
+        "mode": "managed",
+        "name": "mode",
+        "provider_config_key": "aws",
+        "schema_version": 0,
+        "type": "aws_scheduler_schedule_group"
+       }
+      ],
+      "variables": {
+       "account_id": {
+        "description": "Production account ID bound into Scheduler trust and revision ARNs.",
+        "required": true,
+        "type": "string"
+       },
+       "alarm_actions": {
+        "default": [],
+        "description": "Action ARNs (at most 5) run when a scheduler alarm enters ALARM; empty is silent.",
+        "type": [
+         "list",
+         "string"
+        ]
+       },
+       "audit_task_definition_arn": {
+        "default": null,
+        "description": "Exact audit revision run by the dispatch schedule; null creates no schedule.",
+        "type": "string"
+       },
+       "cluster_arn": {
+        "description": "Own ECS processor cluster ARN targeted by both schedules.",
+        "required": true,
+        "type": "string"
+       },
+       "execution_role_arn": {
+        "description": "Shared execution role ARN passed to both modes.",
+        "required": true,
+        "type": "string"
+       },
+       "name_prefix": {
+        "description": "Product namespace for task families, roles, schedules and alarms.",
+        "required": true,
+        "type": "string"
+       },
+       "public_subnet_ids": {
+        "description": "Public subnet IDs for the RunTask network configuration.",
+        "required": true,
+        "type": [
+         "list",
+         "string"
+        ]
+       },
+       "recovery_task_definition_arn": {
+        "default": null,
+        "description": "Exact recovery revision run by the recovery schedule; null creates no schedule.",
+        "type": "string"
+       },
+       "security_group_id": {
+        "description": "Zero-ingress task security group ID.",
+        "required": true,
+        "type": "string"
+       },
+       "task_role_arns": {
+        "description": "Existing task role ARNs keyed by processor mode; recovery and audit are passed.",
+        "required": true,
+        "type": [
+         "map",
+         "string"
+        ]
+       }
+      }
+     },
+     "source": "./mod"
+    }
+   }
+  }
+ },
+ "output_changes": {},
+ "resource_changes": [
+  {
+   "address": "module.schedulers.aws_cloudwatch_event_rule.task_outcome[\"audit_failed\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "description": null,
+     "event_bus_name": "default",
+     "event_pattern": "{\"detail\":{\"$or\":[{\"containers\":{\"exitCode\":[{\"anything-but\":0}]}},{\"stopCode\":[\"TaskFailedToStart\"]}],\"clusterArn\":[\"arn:aws:ecs:us-east-2:111122223333:cluster/example-prod-processor\"],\"group\":[\"family:example-prod-processor-audit\"],\"lastStatus\":[\"STOPPED\"]},\"detail-type\":[\"ECS Task State Change\"],\"source\":[\"aws.ecs\"]}",
+     "force_destroy": false,
+     "is_enabled": null,
+     "name": "example-prod-scheduler-audit-failed",
+     "region": "us-east-2",
+     "role_arn": null,
+     "schedule_expression": null,
+     "state": null,
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     }
+    },
+    "after_unknown": {
+     "arn": true,
+     "id": true,
+     "name_prefix": true,
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "task_outcome",
+   "type": "aws_cloudwatch_event_rule"
+  },
+  {
+   "address": "module.schedulers.aws_cloudwatch_event_rule.task_outcome[\"audit_succeeded\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "description": null,
+     "event_bus_name": "default",
+     "event_pattern": "{\"detail\":{\"clusterArn\":[\"arn:aws:ecs:us-east-2:111122223333:cluster/example-prod-processor\"],\"containers\":{\"exitCode\":[0]},\"group\":[\"family:example-prod-processor-audit\"],\"lastStatus\":[\"STOPPED\"]},\"detail-type\":[\"ECS Task State Change\"],\"source\":[\"aws.ecs\"]}",
+     "force_destroy": false,
+     "is_enabled": null,
+     "name": "example-prod-scheduler-audit-succeeded",
+     "region": "us-east-2",
+     "role_arn": null,
+     "schedule_expression": null,
+     "state": null,
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     }
+    },
+    "after_unknown": {
+     "arn": true,
+     "id": true,
+     "name_prefix": true,
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "task_outcome",
+   "type": "aws_cloudwatch_event_rule"
+  },
+  {
+   "address": "module.schedulers.aws_cloudwatch_event_rule.task_outcome[\"recovery_failed\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "description": null,
+     "event_bus_name": "default",
+     "event_pattern": "{\"detail\":{\"$or\":[{\"containers\":{\"exitCode\":[{\"anything-but\":0}]}},{\"stopCode\":[\"TaskFailedToStart\"]}],\"clusterArn\":[\"arn:aws:ecs:us-east-2:111122223333:cluster/example-prod-processor\"],\"group\":[\"family:example-prod-processor-recovery\"],\"lastStatus\":[\"STOPPED\"]},\"detail-type\":[\"ECS Task State Change\"],\"source\":[\"aws.ecs\"]}",
+     "force_destroy": false,
+     "is_enabled": null,
+     "name": "example-prod-scheduler-recovery-failed",
+     "region": "us-east-2",
+     "role_arn": null,
+     "schedule_expression": null,
+     "state": null,
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     }
+    },
+    "after_unknown": {
+     "arn": true,
+     "id": true,
+     "name_prefix": true,
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "task_outcome",
+   "type": "aws_cloudwatch_event_rule"
+  },
+  {
+   "address": "module.schedulers.aws_cloudwatch_metric_alarm.lost_invocation[\"audit\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "actions_enabled": true,
+     "alarm_actions": [
+      "arn:aws:sns:us-east-2:111122223333:example-prod-operator-alarms"
+     ],
+     "alarm_description": "A audit invocation failed to start or was dropped as expired.",
+     "alarm_name": "example-prod-scheduler-audit-lost-invocation",
+     "comparison_operator": "GreaterThanOrEqualToThreshold",
+     "datapoints_to_alarm": null,
+     "dimensions": null,
+     "evaluation_criteria": [],
+     "evaluation_interval": null,
+     "evaluation_periods": 1,
+     "extended_statistic": null,
+     "insufficient_data_actions": null,
+     "metric_name": null,
+     "metric_query": [
+      {
+       "account_id": "",
+       "expression": "",
+       "id": "dropped",
+       "label": "",
+       "metric": [
+        {
+         "dimensions": {
+          "ScheduleGroup": "example-prod-audit"
+         },
+         "metric_name": "InvocationDroppedCount",
+         "namespace": "AWS/Scheduler",
+         "period": 1800,
+         "stat": "Sum",
+         "unit": ""
+        }
+       ],
+       "period": null,
+       "return_data": false
+      },
+      {
+       "account_id": "",
+       "expression": "",
+       "id": "target_errors",
+       "label": "",
+       "metric": [
+        {
+         "dimensions": {
+          "ScheduleGroup": "example-prod-audit"
+         },
+         "metric_name": "TargetErrorCount",
+         "namespace": "AWS/Scheduler",
+         "period": 1800,
+         "stat": "Sum",
+         "unit": ""
+        }
+       ],
+       "period": null,
+       "return_data": false
+      },
+      {
+       "account_id": "",
+       "expression": "target_errors + dropped",
+       "id": "lost",
+       "label": "lost invocations",
+       "metric": [],
+       "period": null,
+       "return_data": true
+      }
+     ],
+     "namespace": null,
+     "ok_actions": null,
+     "period": null,
+     "region": "us-east-2",
+     "statistic": null,
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     },
+     "threshold": 1,
+     "threshold_metric_id": null,
+     "treat_missing_data": "notBreaching",
+     "unit": null
+    },
+    "after_unknown": {
+     "alarm_actions": [
+      false
+     ],
+     "arn": true,
+     "evaluate_low_sample_count_percentiles": true,
+     "evaluation_criteria": [],
+     "id": true,
+     "metric_query": [
+      {
+       "metric": [
+        {
+         "dimensions": {}
+        }
+       ]
+      },
+      {
+       "metric": [
+        {
+         "dimensions": {}
+        }
+       ]
+      },
+      {
+       "metric": []
+      }
+     ],
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "lost_invocation",
+   "type": "aws_cloudwatch_metric_alarm"
+  },
+  {
+   "address": "module.schedulers.aws_cloudwatch_metric_alarm.lost_invocation[\"recovery\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "actions_enabled": true,
+     "alarm_actions": [
+      "arn:aws:sns:us-east-2:111122223333:example-prod-operator-alarms"
+     ],
+     "alarm_description": "A recovery invocation failed to start or was dropped as expired.",
+     "alarm_name": "example-prod-scheduler-recovery-lost-invocation",
+     "comparison_operator": "GreaterThanOrEqualToThreshold",
+     "datapoints_to_alarm": null,
+     "dimensions": null,
+     "evaluation_criteria": [],
+     "evaluation_interval": null,
+     "evaluation_periods": 1,
+     "extended_statistic": null,
+     "insufficient_data_actions": null,
+     "metric_name": null,
+     "metric_query": [
+      {
+       "account_id": "",
+       "expression": "",
+       "id": "dropped",
+       "label": "",
+       "metric": [
+        {
+         "dimensions": {
+          "ScheduleGroup": "example-prod-recovery"
+         },
+         "metric_name": "InvocationDroppedCount",
+         "namespace": "AWS/Scheduler",
+         "period": 1800,
+         "stat": "Sum",
+         "unit": ""
+        }
+       ],
+       "period": null,
+       "return_data": false
+      },
+      {
+       "account_id": "",
+       "expression": "",
+       "id": "target_errors",
+       "label": "",
+       "metric": [
+        {
+         "dimensions": {
+          "ScheduleGroup": "example-prod-recovery"
+         },
+         "metric_name": "TargetErrorCount",
+         "namespace": "AWS/Scheduler",
+         "period": 1800,
+         "stat": "Sum",
+         "unit": ""
+        }
+       ],
+       "period": null,
+       "return_data": false
+      },
+      {
+       "account_id": "",
+       "expression": "target_errors + dropped",
+       "id": "lost",
+       "label": "lost invocations",
+       "metric": [],
+       "period": null,
+       "return_data": true
+      }
+     ],
+     "namespace": null,
+     "ok_actions": null,
+     "period": null,
+     "region": "us-east-2",
+     "statistic": null,
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     },
+     "threshold": 1,
+     "threshold_metric_id": null,
+     "treat_missing_data": "notBreaching",
+     "unit": null
+    },
+    "after_unknown": {
+     "alarm_actions": [
+      false
+     ],
+     "arn": true,
+     "evaluate_low_sample_count_percentiles": true,
+     "evaluation_criteria": [],
+     "id": true,
+     "metric_query": [
+      {
+       "metric": [
+        {
+         "dimensions": {}
+        }
+       ]
+      },
+      {
+       "metric": [
+        {
+         "dimensions": {}
+        }
+       ]
+      },
+      {
+       "metric": []
+      }
+     ],
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "lost_invocation",
+   "type": "aws_cloudwatch_metric_alarm"
+  },
+  {
+   "address": "module.schedulers.aws_cloudwatch_metric_alarm.outbox_backlog[0]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "actions_enabled": true,
+     "alarm_actions": [
+      "arn:aws:sns:us-east-2:111122223333:example-prod-operator-alarms"
+     ],
+     "alarm_description": "No successful dispatch pass in two consecutive hourly windows.",
+     "alarm_name": "example-prod-scheduler-audit-outbox-backlog",
+     "comparison_operator": "LessThanThreshold",
+     "datapoints_to_alarm": 2,
+     "dimensions": {
+      "RuleName": "example-prod-scheduler-audit-succeeded"
+     },
+     "evaluation_criteria": [],
+     "evaluation_interval": null,
+     "evaluation_periods": 2,
+     "extended_statistic": null,
+     "insufficient_data_actions": null,
+     "metric_name": "TriggeredRules",
+     "metric_query": [],
+     "namespace": "AWS/Events",
+     "ok_actions": null,
+     "period": 3600,
+     "region": "us-east-2",
+     "statistic": "Sum",
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     },
+     "threshold": 1,
+     "threshold_metric_id": null,
+     "treat_missing_data": "breaching",
+     "unit": null
+    },
+    "after_unknown": {
+     "alarm_actions": [
+      false
+     ],
+     "arn": true,
+     "dimensions": {},
+     "evaluate_low_sample_count_percentiles": true,
+     "evaluation_criteria": [],
+     "id": true,
+     "metric_query": [],
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "outbox_backlog",
+   "type": "aws_cloudwatch_metric_alarm"
+  },
+  {
+   "address": "module.schedulers.aws_cloudwatch_metric_alarm.repeated_failure[\"audit\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "actions_enabled": true,
+     "alarm_actions": [
+      "arn:aws:sns:us-east-2:111122223333:example-prod-operator-alarms"
+     ],
+     "alarm_description": "Two consecutive hourly windows with a failed audit task.",
+     "alarm_name": "example-prod-scheduler-audit-repeated-failure",
+     "comparison_operator": "GreaterThanOrEqualToThreshold",
+     "datapoints_to_alarm": 2,
+     "dimensions": {
+      "RuleName": "example-prod-scheduler-audit-failed"
+     },
+     "evaluation_criteria": [],
+     "evaluation_interval": null,
+     "evaluation_periods": 2,
+     "extended_statistic": null,
+     "insufficient_data_actions": null,
+     "metric_name": "TriggeredRules",
+     "metric_query": [],
+     "namespace": "AWS/Events",
+     "ok_actions": null,
+     "period": 3600,
+     "region": "us-east-2",
+     "statistic": "Sum",
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     },
+     "threshold": 1,
+     "threshold_metric_id": null,
+     "treat_missing_data": "notBreaching",
+     "unit": null
+    },
+    "after_unknown": {
+     "alarm_actions": [
+      false
+     ],
+     "arn": true,
+     "dimensions": {},
+     "evaluate_low_sample_count_percentiles": true,
+     "evaluation_criteria": [],
+     "id": true,
+     "metric_query": [],
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "repeated_failure",
+   "type": "aws_cloudwatch_metric_alarm"
+  },
+  {
+   "address": "module.schedulers.aws_cloudwatch_metric_alarm.repeated_failure[\"recovery\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "actions_enabled": true,
+     "alarm_actions": [
+      "arn:aws:sns:us-east-2:111122223333:example-prod-operator-alarms"
+     ],
+     "alarm_description": "Two consecutive hourly windows with a failed recovery task.",
+     "alarm_name": "example-prod-scheduler-recovery-repeated-failure",
+     "comparison_operator": "GreaterThanOrEqualToThreshold",
+     "datapoints_to_alarm": 2,
+     "dimensions": {
+      "RuleName": "example-prod-scheduler-recovery-failed"
+     },
+     "evaluation_criteria": [],
+     "evaluation_interval": null,
+     "evaluation_periods": 2,
+     "extended_statistic": null,
+     "insufficient_data_actions": null,
+     "metric_name": "TriggeredRules",
+     "metric_query": [],
+     "namespace": "AWS/Events",
+     "ok_actions": null,
+     "period": 3600,
+     "region": "us-east-2",
+     "statistic": "Sum",
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     },
+     "threshold": 1,
+     "threshold_metric_id": null,
+     "treat_missing_data": "notBreaching",
+     "unit": null
+    },
+    "after_unknown": {
+     "alarm_actions": [
+      false
+     ],
+     "arn": true,
+     "dimensions": {},
+     "evaluate_low_sample_count_percentiles": true,
+     "evaluation_criteria": [],
+     "id": true,
+     "metric_query": [],
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "repeated_failure",
+   "type": "aws_cloudwatch_metric_alarm"
+  },
+  {
+   "address": "module.schedulers.aws_iam_role.scheduler[\"audit\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "assume_role_policy": "{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"aws:SourceAccount\":\"111122223333\",\"aws:SourceArn\":\"arn:aws:scheduler:us-east-2:111122223333:schedule-group/example-prod-audit\"}},\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"scheduler.amazonaws.com\"}}],\"Version\":\"2012-10-17\"}",
+     "description": null,
+     "force_detach_policies": false,
+     "max_session_duration": 3600,
+     "name": "example-prod-scheduler-audit",
+     "path": "/",
+     "permissions_boundary": null,
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     }
+    },
+    "after_unknown": {
+     "arn": true,
+     "create_date": true,
+     "id": true,
+     "inline_policy": true,
+     "managed_policy_arns": true,
+     "name_prefix": true,
+     "tags_all": {},
+     "unique_id": true
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "scheduler",
+   "type": "aws_iam_role"
+  },
+  {
+   "address": "module.schedulers.aws_iam_role.scheduler[\"recovery\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "assume_role_policy": "{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"aws:SourceAccount\":\"111122223333\",\"aws:SourceArn\":\"arn:aws:scheduler:us-east-2:111122223333:schedule-group/example-prod-recovery\"}},\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"scheduler.amazonaws.com\"}}],\"Version\":\"2012-10-17\"}",
+     "description": null,
+     "force_detach_policies": false,
+     "max_session_duration": 3600,
+     "name": "example-prod-scheduler-recovery",
+     "path": "/",
+     "permissions_boundary": null,
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     }
+    },
+    "after_unknown": {
+     "arn": true,
+     "create_date": true,
+     "id": true,
+     "inline_policy": true,
+     "managed_policy_arns": true,
+     "name_prefix": true,
+     "tags_all": {},
+     "unique_id": true
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "scheduler",
+   "type": "aws_iam_role"
+  },
+  {
+   "address": "module.schedulers.aws_iam_role_policy.run[\"audit\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "name": "example-prod-scheduler-audit-run",
+     "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":\"ecs:RunTask\",\"Condition\":{\"ArnEquals\":{\"ecs:cluster\":\"arn:aws:ecs:us-east-2:111122223333:cluster/example-prod-processor\"}},\"Effect\":\"Allow\",\"Resource\":\"arn:aws:ecs:us-east-2:111122223333:task-definition/example-prod-processor-audit:7\"},{\"Action\":\"iam:PassRole\",\"Condition\":{\"StringEquals\":{\"iam:PassedToService\":\"ecs-tasks.amazonaws.com\"}},\"Effect\":\"Allow\",\"Resource\":[\"arn:aws:iam::111122223333:role/example-prod-processor-audit\",\"arn:aws:iam::111122223333:role/example-prod-processor-execution\"]}]}",
+     "role": "example-prod-scheduler-audit"
+    },
+    "after_unknown": {
+     "id": true,
+     "name_prefix": true
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "run",
+   "type": "aws_iam_role_policy"
+  },
+  {
+   "address": "module.schedulers.aws_iam_role_policy.run[\"recovery\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "name": "example-prod-scheduler-recovery-run",
+     "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":\"ecs:RunTask\",\"Condition\":{\"ArnEquals\":{\"ecs:cluster\":\"arn:aws:ecs:us-east-2:111122223333:cluster/example-prod-processor\"}},\"Effect\":\"Allow\",\"Resource\":\"arn:aws:ecs:us-east-2:111122223333:task-definition/example-prod-processor-recovery:51\"},{\"Action\":\"iam:PassRole\",\"Condition\":{\"StringEquals\":{\"iam:PassedToService\":\"ecs-tasks.amazonaws.com\"}},\"Effect\":\"Allow\",\"Resource\":[\"arn:aws:iam::111122223333:role/example-prod-processor-recovery\",\"arn:aws:iam::111122223333:role/example-prod-processor-execution\"]}]}",
+     "role": "example-prod-scheduler-recovery"
+    },
+    "after_unknown": {
+     "id": true,
+     "name_prefix": true
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "run",
+   "type": "aws_iam_role_policy"
+  },
+  {
+   "address": "module.schedulers.aws_scheduler_schedule.mode[\"audit\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "description": null,
+     "end_date": null,
+     "flexible_time_window": [
+      {
+       "maximum_window_in_minutes": null,
+       "mode": "OFF"
+      }
+     ],
+     "group_name": "example-prod-audit",
+     "kms_key_arn": null,
+     "name": "example-prod-audit",
+     "region": "us-east-2",
+     "schedule_expression": "rate(30 minutes)",
+     "schedule_expression_timezone": "UTC",
+     "start_date": null,
+     "state": "ENABLED",
+     "target": [
+      {
+       "arn": "arn:aws:ecs:us-east-2:111122223333:cluster/example-prod-processor",
+       "dead_letter_config": [],
+       "ecs_parameters": [
+        {
+         "capacity_provider_strategy": [],
+         "enable_ecs_managed_tags": false,
+         "enable_execute_command": false,
+         "group": null,
+         "launch_type": "FARGATE",
+         "network_configuration": [
+          {
+           "assign_public_ip": true,
+           "security_groups": [
+            "sg-0123456789abcdef0"
+           ],
+           "subnets": [
+            "subnet-0123456789abcdef0"
+           ]
+          }
+         ],
+         "placement_constraints": [],
+         "placement_strategy": [],
+         "platform_version": null,
+         "propagate_tags": null,
+         "reference_id": null,
+         "tags": null,
+         "task_count": 1,
+         "task_definition_arn": "arn:aws:ecs:us-east-2:111122223333:task-definition/example-prod-processor-audit:7"
+        }
+       ],
+       "eventbridge_parameters": [],
+       "input": null,
+       "kinesis_parameters": [],
+       "retry_policy": [
+        {
+         "maximum_event_age_in_seconds": 900,
+         "maximum_retry_attempts": 0
+        }
+       ],
+       "role_arn": "arn:aws:iam::111122223333:role/example-prod-scheduler-audit",
+       "sagemaker_pipeline_parameters": [],
+       "sqs_parameters": []
+      }
+     ]
+    },
+    "after_unknown": {
+     "action_after_completion": true,
+     "arn": true,
+     "flexible_time_window": [
+      {}
+     ],
+     "id": true,
+     "name_prefix": true,
+     "target": [
+      {
+       "dead_letter_config": [],
+       "ecs_parameters": [
+        {
+         "capacity_provider_strategy": [],
+         "network_configuration": [
+          {
+           "security_groups": [
+            false
+           ],
+           "subnets": [
+            false
+           ]
+          }
+         ],
+         "placement_constraints": [],
+         "placement_strategy": []
+        }
+       ],
+       "eventbridge_parameters": [],
+       "kinesis_parameters": [],
+       "retry_policy": [
+        {}
+       ],
+       "sagemaker_pipeline_parameters": [],
+       "sqs_parameters": []
+      }
+     ]
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "mode",
+   "type": "aws_scheduler_schedule"
+  },
+  {
+   "address": "module.schedulers.aws_scheduler_schedule.mode[\"recovery\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "description": null,
+     "end_date": null,
+     "flexible_time_window": [
+      {
+       "maximum_window_in_minutes": null,
+       "mode": "OFF"
+      }
+     ],
+     "group_name": "example-prod-recovery",
+     "kms_key_arn": null,
+     "name": "example-prod-recovery",
+     "region": "us-east-2",
+     "schedule_expression": "rate(30 minutes)",
+     "schedule_expression_timezone": "UTC",
+     "start_date": null,
+     "state": "ENABLED",
+     "target": [
+      {
+       "arn": "arn:aws:ecs:us-east-2:111122223333:cluster/example-prod-processor",
+       "dead_letter_config": [],
+       "ecs_parameters": [
+        {
+         "capacity_provider_strategy": [],
+         "enable_ecs_managed_tags": false,
+         "enable_execute_command": false,
+         "group": null,
+         "launch_type": "FARGATE",
+         "network_configuration": [
+          {
+           "assign_public_ip": true,
+           "security_groups": [
+            "sg-0123456789abcdef0"
+           ],
+           "subnets": [
+            "subnet-0123456789abcdef0"
+           ]
+          }
+         ],
+         "placement_constraints": [],
+         "placement_strategy": [],
+         "platform_version": null,
+         "propagate_tags": null,
+         "reference_id": null,
+         "tags": null,
+         "task_count": 1,
+         "task_definition_arn": "arn:aws:ecs:us-east-2:111122223333:task-definition/example-prod-processor-recovery:51"
+        }
+       ],
+       "eventbridge_parameters": [],
+       "input": null,
+       "kinesis_parameters": [],
+       "retry_policy": [
+        {
+         "maximum_event_age_in_seconds": 900,
+         "maximum_retry_attempts": 0
+        }
+       ],
+       "role_arn": "arn:aws:iam::111122223333:role/example-prod-scheduler-recovery",
+       "sagemaker_pipeline_parameters": [],
+       "sqs_parameters": []
+      }
+     ]
+    },
+    "after_unknown": {
+     "action_after_completion": true,
+     "arn": true,
+     "flexible_time_window": [
+      {}
+     ],
+     "id": true,
+     "name_prefix": true,
+     "target": [
+      {
+       "dead_letter_config": [],
+       "ecs_parameters": [
+        {
+         "capacity_provider_strategy": [],
+         "network_configuration": [
+          {
+           "security_groups": [
+            false
+           ],
+           "subnets": [
+            false
+           ]
+          }
+         ],
+         "placement_constraints": [],
+         "placement_strategy": []
+        }
+       ],
+       "eventbridge_parameters": [],
+       "kinesis_parameters": [],
+       "retry_policy": [
+        {}
+       ],
+       "sagemaker_pipeline_parameters": [],
+       "sqs_parameters": []
+      }
+     ]
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "mode",
+   "type": "aws_scheduler_schedule"
+  },
+  {
+   "address": "module.schedulers.aws_scheduler_schedule_group.mode[\"audit\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "name": "example-prod-audit",
+     "region": "us-east-2",
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     },
+     "timeouts": null
+    },
+    "after_unknown": {
+     "arn": true,
+     "creation_date": true,
+     "id": true,
+     "last_modification_date": true,
+     "name_prefix": true,
+     "state": true,
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "mode",
+   "type": "aws_scheduler_schedule_group"
+  },
+  {
+   "address": "module.schedulers.aws_scheduler_schedule_group.mode[\"recovery\"]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "name": "example-prod-recovery",
+     "region": "us-east-2",
+     "tags": null,
+     "tags_all": {
+      "Project": "cnesdata"
+     },
+     "timeouts": null
+    },
+    "after_unknown": {
+     "arn": true,
+     "creation_date": true,
+     "id": true,
+     "last_modification_date": true,
+     "name_prefix": true,
+     "state": true,
+     "tags_all": {}
+    },
+    "before": null
+   },
+   "mode": "managed",
+   "module_address": "module.schedulers",
+   "name": "mode",
+   "type": "aws_scheduler_schedule_group"
+  }
+ ]
+}
