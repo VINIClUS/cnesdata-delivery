@@ -1527,6 +1527,8 @@ class ModeBroker:
         self._dispatched = True
         journal.guard()
         c.require(self.clock() + 20 < min(self.session.deadline, self.wait.deadline), "mode finite SDK request/window")
+        if plan is None:
+            raise ValueError("mode method outside table")
         permit, _ = unit_dispatch_steps(plan.start, read=self._unit_read, write=self._unit_write, admit=self._unit_admit,
                                         live=self._unit_live, launch=self._unit_launch)
         execution = self._unit_wait()
