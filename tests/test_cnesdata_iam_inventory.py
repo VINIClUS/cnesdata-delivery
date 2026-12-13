@@ -115,3 +115,32 @@ def test_every_policy_rejects_widened_grants_independently_of_state_api_fingerpr
     widened["policy"] = json.dumps(policy)
     with pytest.raises(ValueError, match="resolved_policy"):
         resolver.verify(address, widened)
+
+
+def _bootstrap_resolver(plan, sources, inputs):
+    return SourceResolver(plan, sources, {"generated_inputs": inputs, "account_id": ACCOUNT,
+        "region": REGION, "purpose": "bootstrap"})
+
+
+def _row(plan, name):
+    return next(row for row in plan["configuration"]["root_module"]["module_calls"]["runtime_iam"]["module"]["resources"] if row["address"] == name)
+
+
+def test_reference_free_for_each_omitted_by_opentofu_configuration_is_accepted():
+    plan, sources, inputs, _, policies = inventory("bootstrap")
+    # Real OpenTofu omits for_each_expression for toset([...]) literals: only the pinned source states it.
+    del _row(plan, "aws_iam_role.task")["for_each_expression"]
+    del _row(plan, "aws_iam_role_policy.runtime")["for_each_expression"]
+    resolver = _bootstrap_resolver(plan, sources, inputs)
+    for address in policies:
+        resolver.precheck(address)
+
+
+@pytest.mark.parametrize("name,field", [("aws_iam_role_policy.runtime", "for_each"), ("aws_iam_role.step_functions", "count")])
+def test_instance_expression_with_references_must_stay_in_configuration(name, field):
+    plan, sources, inputs, _, policies = inventory("bootstrap")
+    del _row(plan, name)[field + "_expression"]
+    with pytest.raises(ValueError, match="configuration_instance_expression"):
+        resolver = _bootstrap_resolver(plan, sources, inputs)
+        for address in policies:
+            resolver.precheck(address)
