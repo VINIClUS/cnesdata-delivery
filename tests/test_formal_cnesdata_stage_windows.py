@@ -97,6 +97,14 @@ def code_modes():
     return found
 
 
+def _timeout_value(node):
+    """A literal timeout, or the apply call whose upper bound is APPLY_SECONDS_CAP (the model's ApplyTimeout)."""
+    if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "apply_seconds":
+        return str(ast.literal_eval(next(item.value for item in ast.walk(ast.parse(RUNTIME))
+                                         if isinstance(item, ast.Assign) and getattr(item.targets[0], "id", "") == "APPLY_SECONDS_CAP")))
+    return str(node.value)
+
+
 def timeout_of(command):
     found = set()
     for node in ast.walk(ast.parse(RUNTIME)):
@@ -106,7 +114,7 @@ def timeout_of(command):
         items = node.args[0].elts
         if (len(items) > 1 and isinstance(items[0], ast.Name) and items[0].id == "tofu"
                 and isinstance(items[1], ast.Constant) and items[1].value == command):
-            found |= {str(word.value.value) for word in node.keywords if word.arg == "timeout"}
+            found |= {_timeout_value(word.value) for word in node.keywords if word.arg == "timeout"}
     return found
 
 

@@ -1008,6 +1008,10 @@ class LifecycleWatchdog(Watchdog):
     def admit(self):
         self.check()
 
+    def apply_seconds(self):
+        """The `tofu apply` timeout admitted by the window right now; see apply_seconds()."""
+        return apply_seconds(self.window, self.credential_deadline, self.clock())
+
     def run(self, command, *, cwd, env, output, timeout=1800, mutating=True):
         self.check()
         lc.phase_capacity(self.window, now=self.clock(), credential_deadline=self.credential_deadline,
@@ -1023,6 +1027,29 @@ class LifecycleWatchdog(Watchdog):
         lc.phase_capacity(self.window, now=self.clock(), credential_deadline=self.credential_deadline,
                           operation_seconds=timeout)
         return super().run(command, cwd=cwd, env=env, output=output, timeout=timeout, mutating=mutating)
+
+
+APPLY_SECONDS_CAP = 90
+APPLY_FLOOR_SECONDS = 30
+APPLY_RESERVE_SECONDS = 2 * 20
+
+
+def apply_seconds(window, credential_deadline, now):
+    """Largest `tofu apply` timeout the phase window admits, never above APPLY_SECONDS_CAP; refuses below the floor.
+
+    Args: lifecycle window, credential deadline, sampled now. Returns: whole seconds for guard.run.
+    Whenever the full cap fits phase_capacity (the rule before this change) the cap is returned unchanged, so a
+    heavier phase-b apply keeps its 90 s. Only when it does not fit, the timeout is the remaining capacity minus
+    APPLY_RESERVE_SECONDS: two 20 s floors of LifecycleWatchdog.check, the first admissions after the child (the
+    state read and the first after-readback), each of which needs now + 20 + 37 < deadline. APPLY_FLOOR_SECONDS is
+    the shortest apply admitted: the measured real apply is 10-20 s, so 30 s keeps a margin over it; a smaller window
+    is refused before the apply starts, which is non-ambiguous, instead of killing a started apply (recovery_required).
+    """
+    room = int(min(window["deadline"] - now - 38, credential_deadline - now - 121))
+    seconds = APPLY_SECONDS_CAP if room >= APPLY_SECONDS_CAP else room - APPLY_RESERVE_SECONDS
+    c.require(seconds >= APPLY_FLOOR_SECONDS, f"apply capacity seconds={seconds}")
+    lc.phase_capacity(window, now=now, credential_deadline=credential_deadline, operation_seconds=seconds)
+    return seconds
 
 
 LIFECYCLE_READ_API = {"iam": {"get_role", "get_role_policy"}, "stepfunctions": {"describe_state_machine"},
@@ -1586,7 +1613,8 @@ def execute(role):
             c.require(current_object == before_object and c.state_identity(current_raw) == before, "checkpoint changed before apply")
             session_owner.verify_managed(aws, authority, c.instant(os.environ["AWS_CREDENTIAL_EXPIRATION"]))
             guard.run([tofu, "apply", "-input=false", "-lock-timeout=20s", str(temp / "plan.bin")],
-                      cwd=root, env=env, output=temp / "apply.log", timeout=90)
+                      cwd=root, env=env, output=temp / "apply.log",
+                      timeout=guard.apply_seconds())
             after_raw, after_object = aws.get_state()
             state = c.loads(after_raw, state=True)
             c.applied_state(plan, state)
