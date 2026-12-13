@@ -240,7 +240,6 @@ class SourceResolver:
 
     def check_configuration(self, module: str, selector: tuple[str, str, str], node: Expr) -> None:
         kind, name, field = selector
-        configured = None
         if kind == "module" and field != "source":
             configured = self.module(module)["module_calls"][name]["expressions"][field]
         elif kind == "output":
@@ -248,22 +247,30 @@ class SourceResolver:
         elif kind == "resource":
             rows = [row for row in self.module(module)["resources"] if row["address"] == name]
             require(len(rows) == 1, f"iam=configured_resource module={module} name={name}")
-            configured = rows[0].get(field + "_expression") if field in {"count", "for_each"} else rows[0]["expressions"][field]
-            require(configured is not None, "iam=configuration_instance_expression")
-        if configured is not None:
-            expected, allowed = reference_sets(node)
-            observed = set(configured.get("references", []))
-            require(expected <= observed <= allowed, "iam=source_configuration_expression")
-            if not expected:
-                value = self.evaluate(module, node)
-                # Native OpenTofu leaves reference-free jsonencode expressions
-                # empty in configuration. The evaluated full source document is
-                # still compared to the planned value by the mode oracle.
-                encoded_mode_document = (self.mode_scope() and kind == "resource" and module == "runtime_iam"
-                    and name.rsplit(".", 1)[-1] in MODE_ALIASES and configured == {}
-                    and field in {"policy", "assume_role_policy"} and node[0:2] == ("call", "jsonencode")
-                    and len(node[2]) == 1 and node[2][0][0] == "object")
-                require(configured.get("constant_value") == value or encoded_mode_document, "iam=constant_binding")
+            if field in {"count", "for_each"}:
+                configured = rows[0].get(field + "_expression")
+                if configured is None:
+                    # OpenTofu omits an instance expression that has no references. Nothing is left to
+                    # cross-check, so the pinned, verified source alone supplies the value.
+                    require(reference_sets(node) == (set(), set()), "iam=configuration_instance_expression")
+                    return
+            else:
+                configured = rows[0]["expressions"][field]
+        else:
+            return
+        expected, allowed = reference_sets(node)
+        observed = set(configured.get("references", []))
+        require(expected <= observed <= allowed, "iam=source_configuration_expression")
+        if not expected:
+            value = self.evaluate(module, node)
+            # Native OpenTofu leaves reference-free jsonencode expressions
+            # empty in configuration. The evaluated full source document is
+            # still compared to the planned value by the mode oracle.
+            encoded_mode_document = (self.mode_scope() and kind == "resource" and module == "runtime_iam"
+                and name.rsplit(".", 1)[-1] in MODE_ALIASES and configured == {}
+                and field in {"policy", "assume_role_policy"} and node[0:2] == ("call", "jsonencode")
+                and len(node[2]) == 1 and node[2][0][0] == "object")
+            require(configured.get("constant_value") == value or encoded_mode_document, "iam=constant_binding")
 
     def evaluate(self, module: str, node: Expr, scope: Node | None = None) -> Any:
         try:
