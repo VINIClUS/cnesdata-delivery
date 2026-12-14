@@ -370,6 +370,12 @@ held. The changes are:
   the three mode routes of the authenticated phase-c-audit element, which the C deploy job read
   back after apply (ruling 1g). Every other request still refuses with
   `terminal_inputs=source_unconnected`.
+- The C plan changes only its own scheduler resources, so its drift readbacks carry neither the state
+  machine nor a task definition. After the drift coverage the C deploy job adds, from the applied state
+  (never the plan or the approval delta), one `describe_state_machine`, one `get_schedule` for each mode
+  schedule the drift did not read and one `describe_task_definition` (identity and container environment)
+  for each routed revision, so `phase_c_routes` finds the rows it projects (run 49195625723 refused
+  `phase_c=routes field=machine` before this).
 - When a prepare fails before the PreparedFence exists, the fence capability refuses with
   `terminal_broker=prepared_absent` before STS; the journal fails and the lease stays held.
 - The production `operation_session` of `execute` admits reopen, terminal-readback and
