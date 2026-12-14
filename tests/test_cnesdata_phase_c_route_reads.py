@@ -141,3 +141,17 @@ def test_leituras_de_rota_recusam_operacao_fora_da_allowlist_propria():
     spec = {"service": "ecs", "operation": "describe_task_definition", "parameters": {"taskDefinition": "x"}, "absent": False}
     with pytest.raises(ValueError, match="lifecycle readback API"):
         lr.readbacks(_Aws([]), [spec], _Guard())
+
+
+@pytest.mark.parametrize("mode,modes,calls", [("recovery", ["recovery"], 3), ("audit", ["recovery", "audit"], 5)])
+def test_cada_leitura_de_rota_passa_pelo_guard_antes_e_depois(mode, modes, calls):
+    """Same per-call admission as the drift readbacks (guard.check(20) before, check() after); 3 or 5 extra calls."""
+    seen = []
+
+    class Counting(_Guard):
+        def check(self, *args):
+            seen.append(args)
+    aws = _Aws(modes)
+    lr.phase_c_route_readbacks(aws, _state(modes), _drift(mode), Counting())
+    assert len(aws.calls) == calls
+    assert seen == [(20,), ()] * calls
