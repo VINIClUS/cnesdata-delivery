@@ -153,7 +153,7 @@ def test_request_do_adapter_com_abi_anterior_e_recusado():
         lc.validate_adapter_request(c.canonical(request | {"abi_version": 2}), **args)
 
 
-@pytest.mark.parametrize(("seconds", "accepted"), [(1799, False), (1800, True), (2250, True), (2251, False)])
+@pytest.mark.parametrize(("seconds", "accepted"), [(1799, False), (1800, True), (2670, True), (2671, False)])
 def test_janela_do_host_so_aceita_prazo_fixo_entre_a_soma_minima_e_o_teto_mais_reserva(seconds, accepted):
     from test_personal_platform_dispatcher import runtime
     from test_personal_platform_lease import Clock

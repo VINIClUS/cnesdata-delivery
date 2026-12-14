@@ -160,7 +160,7 @@ def test_entrada_de_modo_recusa_campos_fora_do_contrato(mutation, message):
     ("promotion", "admitted_at", 1000, "mode context admitted_at instant"),
     ("promotion", "admitted_at", "2026-11-23 12:00:00Z", "mode context admitted_at instant"),
     ("promotion", "deadline", "2026-11-23T12:20:00+00:00", "mode context deadline instant"),
-    ("promotion", "deadline", "2026-11-23T12:20:01Z", "mode context original bounded deadline"),
+    ("promotion", "deadline", "2026-11-23T12:25:31Z", "mode context original bounded deadline"),
     ("promotion", "deadline", "2026-02-30T12:20:00Z", "mode context deadline instant"),
     ("readiness", "deadline", "2026-11-23T16:00:01Z", "mode context original bounded deadline"),
 ])

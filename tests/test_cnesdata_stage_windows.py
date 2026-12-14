@@ -29,7 +29,7 @@ def test_valores_iniciais_da_governanca_viram_o_vetor_canonico():
 
 def test_limites_do_codigo_sao_a_tabela_fixada():
     assert lc.STAGES == BOUNDS
-    assert (lc.FINAL_RESERVE, lc.STAGE_SUM_CEILING) == (420, 1830)
+    assert (lc.FINAL_RESERVE, lc.STAGE_SUM_CEILING) == (420, 2250)
 
 
 @pytest.mark.parametrize("missing", ["stage_windows", "fixed_deadline_seconds"])
@@ -63,12 +63,21 @@ def test_janela_que_nao_e_inteiro_e_recusada(value):
 
 
 def test_soma_acima_do_teto_e_recusada_e_no_teto_e_aceita():
-    at_ceiling = INITIAL | {"phase-b": 540}
-    assert sum(at_ceiling.values()) == 1830
-    assert lc.stage_windows(governance(at_ceiling))["fixed_deadline_seconds"] == 2250
-    above = INITIAL | {"phase-b": 541}
-    with pytest.raises(ValueError, match="stage windows sum=1831 ceiling=1830"):
+    at_ceiling = INITIAL | {"phase-b": 720, "phase-c-recovery": 450, "phase-c-audit": 450}
+    assert sum(at_ceiling.values()) == 2250
+    assert lc.stage_windows(governance(at_ceiling))["fixed_deadline_seconds"] == 2670
+    above = at_ceiling | {"phase-c-recovery": 451}
+    with pytest.raises(ValueError, match="stage windows sum=2251 ceiling=2250"):
         lc.stage_windows(governance(above))
+
+
+def test_janelas_da_governanca_viva_com_canary_nas_phase_c_sao_aceitas():
+    live = {"phase-b": 365, "api": 220, "static": 180, "unit": 300,
+            "phase-c-recovery": 540, "phase-c-audit": 540, "final": 100}
+    assert sum(live.values()) == 2245
+    value = lc.stage_windows(governance(live, fixed=2665))
+    assert value["fixed_deadline_seconds"] == 2665
+    assert lc.later_seconds(value, "static") == 1480 <= lc.PROMOTION_CONTEXT_SECONDS
 
 
 @pytest.mark.parametrize("fixed", [2069, 2071, 1800, True, 2070.0])
@@ -323,7 +332,7 @@ HOST_REFUSALS = {
     "deadline": "^original API admission budget$",
     "fixed": "^original fixed deadline$",
     "bounds": "^stage window stage=final value=30 min=60 max=180$",
-    "sum": "^stage windows sum=1831 ceiling=1830$",
+    "sum": "^stage windows sum=2251 ceiling=2250$",
     "fixed-seconds": "^fixed_deadline_seconds value=2131 expected=2130$",
     "close-drain-v1-com-janelas": "^canonical original ClosedReady$",
     "close-drain-v2-sem-janelas": "^closed object fields$",
@@ -345,8 +354,9 @@ def test_host_gate_recusa_closed_ready_fora_das_janelas_governadas(mutation):
         windows["stages"]["final"] = 30
         windows["fixed_deadline_seconds"] -= 60
     elif mutation == "sum":
-        windows["stages"]["phase-b"] = 481
-        windows["fixed_deadline_seconds"] += 121
+        windows["stages"]["phase-b"] = 720
+        windows["stages"]["phase-c-recovery"] = 511
+        windows["fixed_deadline_seconds"] += 541
     elif mutation == "fixed-seconds":
         windows["fixed_deadline_seconds"] += 1
     elif mutation == "close-drain-v1-com-janelas":
@@ -396,41 +406,41 @@ def test_sessao_avaliada_da_fence_expira_com_a_janela_api_governada(monkeypatch)
 
 
 CEILING_VECTOR = {"phase-b": 360, "api": 180, "static": 180, "unit": 300,
-                  "phase-c-recovery": 375, "phase-c-audit": 375, "final": 60}
+                  "phase-c-recovery": 585, "phase-c-audit": 585, "final": 60}
 
 
 def test_teto_do_contexto_de_promocao_cobre_o_maior_vao_pos_static_sob_o_teto_da_soma():
-    assert lc.PROMOTION_CONTEXT_SECONDS == 1200
+    assert lc.PROMOTION_CONTEXT_SECONDS == 1530
     order = list(lc.STAGES)
     before_context = sum(lc.STAGES[name][0] for name in order[:order.index("static") + 1])
-    assert lc.STAGE_SUM_CEILING - before_context == 1110 <= lc.PROMOTION_CONTEXT_SECONDS
+    assert lc.STAGE_SUM_CEILING - before_context == 1530 <= lc.PROMOTION_CONTEXT_SECONDS
     assert sum(CEILING_VECTOR.values()) == lc.STAGE_SUM_CEILING
-    assert lc.later_seconds(vector(CEILING_VECTOR), "static") == 1110
+    assert lc.later_seconds(vector(CEILING_VECTOR), "static") == 1530
 
 
 def test_governanca_recusa_vao_pos_static_acima_do_contexto_de_promocao(monkeypatch):
     windows = vector(CEILING_VECTOR)
-    monkeypatch.setattr(lc, "PROMOTION_CONTEXT_SECONDS", 1110)
+    monkeypatch.setattr(lc, "PROMOTION_CONTEXT_SECONDS", 1530)
     assert lc.governed_windows(windows) == windows
-    monkeypatch.setattr(lc, "PROMOTION_CONTEXT_SECONDS", 1109)
-    with pytest.raises(ValueError, match="^stage_windows post_static=1110 context=1109$"):
+    monkeypatch.setattr(lc, "PROMOTION_CONTEXT_SECONDS", 1529)
+    with pytest.raises(ValueError, match="^stage_windows post_static=1530 context=1529$"):
         lc.governed_windows(windows)
-    with pytest.raises(ValueError, match="^stage_windows post_static=1110 context=1109$"):
+    with pytest.raises(ValueError, match="^stage_windows post_static=1530 context=1529$"):
         lc.stage_windows(governance(CEILING_VECTOR))
 
 
 def test_host_gate_recusa_vao_pos_static_acima_do_contexto_de_promocao(monkeypatch):
     g, clock, gov, api, close, ready, pack = _host_case(CEILING_VECTOR)
     pack()
-    monkeypatch.setattr(g, "PROMOTION_CONTEXT_SECONDS", 1109)
-    with pytest.raises(ValueError, match="^stage_windows post_static=1110 context=1109$"):
+    monkeypatch.setattr(g, "PROMOTION_CONTEXT_SECONDS", 1529)
+    with pytest.raises(ValueError, match="^stage_windows post_static=1530 context=1529$"):
         g.admit_physical_action(gov["binding"], gov, api, clock)
-    monkeypatch.setattr(g, "PROMOTION_CONTEXT_SECONDS", 1110)
+    monkeypatch.setattr(g, "PROMOTION_CONTEXT_SECONDS", 1530)
     window = g.admit_physical_action(gov["binding"], gov, api, clock).window(clock)
     assert window.fixed_deadline == 660 + lc.STAGE_SUM_CEILING + lc.FINAL_RESERVE
 
 
-@pytest.mark.parametrize(("span", "accepted"), [(1200, True), (1201, False)])
+@pytest.mark.parametrize(("span", "accepted"), [(1530, True), (1531, False)])
 def test_contexto_de_modo_da_promocao_vai_ate_o_teto_do_contexto_de_promocao(span, accepted):
     from test_cnesdata_application_gate import _mode_semantic_context
     manifest, originals, owner, encode = _mode_semantic_context("promotion")

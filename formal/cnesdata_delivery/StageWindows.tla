@@ -33,14 +33,14 @@ E2Var == <<
     [reopen |-> 26, terminal_readback |-> 26]
 >>
 
-CeilingDur == <<360, 180, 180, 300, 375, 375, 60>>
+CeilingDur == <<360, 180, 180, 300, 585, 585, 60>>
 CeilingVar == <<
     [plan |-> 37, aread |-> 37, pread |-> 37],
     [api_effect |-> 71, api_observe |-> 71],
     [static_publish |-> 135, static_settle |-> 7],
     [unit_seed |-> 88, unit_start |-> 87, unit_observe |-> 87],
-    [plan |-> 24, aread |-> 24, pread |-> 23, recovery_seed |-> 23, recovery_start |-> 23, recovery_observe |-> 23],
-    [plan |-> 29, aread |-> 28, pread |-> 28, audit_start |-> 28, audit_observe |-> 27],
+    [plan |-> 59, aread |-> 59, pread |-> 58, recovery_seed |-> 58, recovery_start |-> 58, recovery_observe |-> 58],
+    [plan |-> 70, aread |-> 70, pread |-> 70, audit_start |-> 70, audit_observe |-> 70],
     [reopen |-> 11, terminal_readback |-> 11]
 >>
 

@@ -23,7 +23,7 @@ MUTANTS = {
     "StageWindowsMutantEarly": ("StageWindowsE2", "AllowEarly", "TRUE", "EffectsInsideStage"),
     "StageWindowsMutantLate": ("StageWindowsOverrun", "CheckCompletion", "FALSE", "AcceptBeforeDeadline"),
     "StageWindowsMutantSpan": ("StageWindowsE2", "ModeCeiling", "300", "ModeSpan"),
-    "StageWindowsMutantCeilingSpan": ("StageWindowsCeiling", "ModeCeiling", "957", "ModeSpan"),
+    "StageWindowsMutantCeilingSpan": ("StageWindowsCeiling", "ModeCeiling", "1377", "ModeSpan"),
 }
 STAGE_NAMES = ["phase-b", "api", "static", "unit", "phase-c-recovery", "phase-c-audit", "final"]
 MODE_PHASE = {4: "unit", 5: "recovery", 6: "audit"}
