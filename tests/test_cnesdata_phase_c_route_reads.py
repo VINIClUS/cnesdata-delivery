@@ -129,5 +129,15 @@ def test_definicao_sem_alvo_de_task_recusa_fechado():
         lr.phase_c_route_readbacks(Empty(["recovery"]), _state([]), drift, _Guard())
 
 
-def test_api_de_leitura_do_ciclo_admite_so_a_leitura_da_task():
-    assert lr.LIFECYCLE_READ_API["ecs"] == {"describe_task_definition"}
+def test_leitura_da_task_fica_fora_da_allowlist_de_aprovacao_do_lifecycle():
+    assert "ecs" not in lr.LIFECYCLE_READ_API
+    assert lr.PHASE_C_ROUTE_READ_API["ecs"] == {"describe_task_definition"}
+
+
+def test_leituras_de_rota_recusam_operacao_fora_da_allowlist_propria():
+    spec = {"service": "ecs", "operation": "run_task", "parameters": {}, "absent": False}
+    with pytest.raises(ValueError, match="lifecycle readback API"):
+        lr.readbacks(_Aws([]), [spec], _Guard(), lr.PHASE_C_ROUTE_READ_API)
+    spec = {"service": "ecs", "operation": "describe_task_definition", "parameters": {"taskDefinition": "x"}, "absent": False}
+    with pytest.raises(ValueError, match="lifecycle readback API"):
+        lr.readbacks(_Aws([]), [spec], _Guard())

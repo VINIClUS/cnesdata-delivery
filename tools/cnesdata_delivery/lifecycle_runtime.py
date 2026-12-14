@@ -1053,14 +1053,17 @@ def apply_seconds(window, credential_deadline, now):
 
 
 LIFECYCLE_READ_API = {"iam": {"get_role", "get_role_policy"}, "stepfunctions": {"describe_state_machine"},
-                      "ecs": {"describe_task_definition"},
                       "scheduler": {"get_schedule", "get_schedule_group", "list_schedules"},
                       "events": {"describe_rule"}, "cloudwatch": {"describe_alarms"},
                       "cloudfront": {"get_response_headers_policy"}, "s3": {"get_bucket_lifecycle_configuration"}}
 
 
-def readbacks(aws, specifications, guard):
-    allowed = LIFECYCLE_READ_API
+# Ruling 1g route reads of the C deploy: outside the approval envelope, so outside LIFECYCLE_READ_API.
+PHASE_C_ROUTE_READ_API = {"stepfunctions": {"describe_state_machine"}, "scheduler": {"get_schedule"},
+                          "ecs": {"describe_task_definition"}}
+
+
+def readbacks(aws, specifications, guard, allowed=LIFECYCLE_READ_API):
     reports = []
     for spec in specifications:
         grouped = spec.get("service") == "scheduler" and spec.get("operation") == "list_schedules"
@@ -1094,8 +1097,8 @@ def phase_c_route_readbacks(aws, state, reports, guard):
     Args: client, applied state, drift after reports, guard. Returns: the extra rows for the checkpoint readbacks.
     The task definition rows keep only the identity and the container environment the keeper compares.
     """
-    rows = readbacks(aws, lc.phase_c_route_calls(state, reports), guard)
-    tasks = readbacks(aws, lc.phase_c_task_calls(reports + rows), guard)
+    rows = readbacks(aws, lc.phase_c_route_calls(state, reports), guard, PHASE_C_ROUTE_READ_API)
+    tasks = readbacks(aws, lc.phase_c_task_calls(reports + rows), guard, PHASE_C_ROUTE_READ_API)
     for row in tasks:
         task = row["observed"]["taskDefinition"]
         row["observed"] = {"taskDefinition": {"taskDefinitionArn": task["taskDefinitionArn"], "containerDefinitions": [
