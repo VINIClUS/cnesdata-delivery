@@ -1607,8 +1607,8 @@ PURPOSES = frozenset({"application-prepare", "phase-b", "phase-c-recovery", "pha
 STAGES = {"phase-b": (360, 720), "api": (180, 360), "static": (180, 360), "unit": (120, 360),
           "phase-c-recovery": (240, 660), "phase-c-audit": (240, 660), "final": (60, 180)}
 FINAL_RESERVE = 420
-STAGE_SUM_CEILING = 1830
-PROMOTION_CONTEXT_SECONDS = 1200
+STAGE_SUM_CEILING = 2250
+PROMOTION_CONTEXT_SECONDS = 1530
 # Amendment 6886977054 decision 3: only the ratified transitions. close -> B has no external
 # event (the close CAS enters phase-b); every transition after the API needs its own amendment.
 # P02 DD-3 rows: static -> unit is internal (the settled publish-static); unit is internal (the unit

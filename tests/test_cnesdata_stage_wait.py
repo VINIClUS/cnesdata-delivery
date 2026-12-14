@@ -71,8 +71,8 @@ def _wait(api, *, stage="phase-b", clock=None, windows=WINDOWS):
 
 def test_constantes_do_wait_sao_as_do_ruling():
     from tools.cnesdata_delivery import stage_wait
-    assert (stage_wait.POLL_SECONDS, stage_wait.TIMEOUT_MINUTES) == (5, 90)
-    assert stage_wait.MAX_WAIT_SECONDS == 90 * 60 - 15 * 60
+    assert (stage_wait.POLL_SECONDS, stage_wait.TIMEOUT_MINUTES) == (5, 95)
+    assert stage_wait.MAX_WAIT_SECONDS == 95 * 60 - 15 * 60
     assert stage_wait.STAGES_WITH_EXTERNAL_FIRST_JOB == ("application-prepare", "phase-b", "phase-c-recovery", "phase-c-audit")
     assert stage_wait.stage_open_name("phase-b", 4242, 1) == NAME
 
@@ -230,7 +230,7 @@ def test_espera_do_estagio_roda_antes_das_credenciais_e_depois_do_setup(role):
 
 
 @pytest.mark.parametrize("role", INFRA_GATES)
-def test_gates_de_infra_usam_timeout_de_90_minutos(role):
+def test_gates_de_infra_usam_timeout_de_95_minutos(role):
     job, _ = _steps(role)
     assert job["timeout-minutes"] == stage_wait.TIMEOUT_MINUTES
 

@@ -58,7 +58,7 @@ def _clock():
 
 def oracle_ceiling(module):
     stages = module.STAGES_WITH_EXTERNAL_FIRST_JOB
-    maximum = {"stages": {name: high for name, (_, high) in lc.STAGES.items()}, "fixed_deadline_seconds": 1830}
+    maximum = {"stages": {name: high for name, (_, high) in lc.STAGES.items()}, "fixed_deadline_seconds": 2250}
     bounded = all(module.wait_ceiling(stage, maximum) <= module.MAX_WAIT_SECONDS for stage in stages)
     covers = all(module.wait_ceiling(stage, WINDOWS) <= module.PREPARATION_ALLOWANCE_SECONDS
                  + sum(WINDOWS["stages"][name] for name in module.WINDOW_ORDER[:module.WINDOW_ORDER.index(stage) + 1])

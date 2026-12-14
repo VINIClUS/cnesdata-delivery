@@ -62,7 +62,7 @@ jobs:
     environment: production
     env:
       CNESDATA_DELIVERY_GOVERNANCE: ${{ secrets.CNESDATA_DELIVERY_GOVERNANCE }}
-    timeout-minutes: 90
+    timeout-minutes: 95
     permissions:
       contents: read
       actions: read

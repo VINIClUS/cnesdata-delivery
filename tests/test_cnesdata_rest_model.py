@@ -13,13 +13,14 @@ MEASURED = {"jobs": 0.141, "artifacts": 0.929}
 CONDITION_2 = {"jobs": 0.0, "artifacts": 0.8}
 
 
+GOVERNED_WORST_2 = {"phase-b": 720, "api": 180, "static": 180, "unit": 240, "phase-c-recovery": 240, "phase-c-audit": 240, "final": 60}
 GOVERNED_WORST = {"phase-b": 720, "api": 180, "static": 180, "unit": 180, "phase-c-recovery": 240, "phase-c-audit": 240, "final": 60}
 EXACT = {
-    "measured": 2827.598, "condition_2": 3947.0, "vectors": 2827,
+    "measured": 2827.598, "condition_2": 3947.0, "vectors": 39940,
     "measured_components": {"keeper": 851.92, "marker_waiters": 392.616, "payload_waiters": 441.2, "admission": 615.0,
                             "probes": 71.862, "own_job": 15.0, "non_consumers": 25.0, "plan_inputs_keeper": 35.0,
                             "plan_inputs_reader": 20.0, "run_settle": 340.0, "residual": 20},
-    "governed_measured": (2870.198, GOVERNED_WORST, 1500), "governed_condition_2": (4067.0, GOVERNED_WORST, 1500),
+    "governed_measured": (2870.198, GOVERNED_WORST, 1500), "governed_condition_2": (4069.4, GOVERNED_WORST_2, 1500),
 }
 
 
