@@ -1058,8 +1058,12 @@ LIFECYCLE_READ_API = {"iam": {"get_role", "get_role_policy"}, "stepfunctions": {
                       "cloudfront": {"get_response_headers_policy"}, "s3": {"get_bucket_lifecycle_configuration"}}
 
 
-def readbacks(aws, specifications, guard):
-    allowed = LIFECYCLE_READ_API
+# Ruling 1g route reads of the C deploy: outside the approval envelope, so outside LIFECYCLE_READ_API.
+PHASE_C_ROUTE_READ_API = {"stepfunctions": {"describe_state_machine"}, "scheduler": {"get_schedule"},
+                          "ecs": {"describe_task_definition"}}
+
+
+def readbacks(aws, specifications, guard, allowed=LIFECYCLE_READ_API):
     reports = []
     for spec in specifications:
         grouped = spec.get("service") == "scheduler" and spec.get("operation") == "list_schedules"
@@ -1085,6 +1089,21 @@ def readbacks(aws, specifications, guard):
         reports.append({"service": spec["service"], "operation": spec["operation"], "observed": _dates(value)})
     return reports
 
+
+
+def phase_c_route_readbacks(aws, state, reports, guard):
+    """Ruling 1g: the C deploy reads back the machine, the schedules and the routed task definitions after apply.
+
+    Args: client, applied state, drift after reports, guard. Returns: the extra rows for the checkpoint readbacks.
+    The task definition rows keep only the identity and the container environment the keeper compares.
+    """
+    rows = readbacks(aws, lc.phase_c_route_calls(state, reports), guard, PHASE_C_ROUTE_READ_API)
+    tasks = readbacks(aws, lc.phase_c_task_calls(reports + rows), guard, PHASE_C_ROUTE_READ_API)
+    for row in tasks:
+        task = row["observed"]["taskDefinition"]
+        row["observed"] = {"taskDefinition": {"taskDefinitionArn": task["taskDefinitionArn"], "containerDefinitions": [
+            {"name": item["name"], "environment": item.get("environment", [])} for item in task["containerDefinitions"]]}}
+    return rows + tasks
 
 
 def mode_canary_readbacks(aws, *, account, expected, preparation_admitted_at, preparation_deadline,
@@ -1625,6 +1644,8 @@ def execute(role):
             reports = readbacks(aws, after_calls, guard)
             c.drift_coverage(plan, reports, approval["drift_matrix"], source, step["purpose"], "after", state=state,
                              specs=after_calls, envelope=dc.LIFECYCLE_ENVELOPE)
+            if step["purpose"] in lc.PHASE_C_PURPOSES:
+                reports = reports + phase_c_route_readbacks(aws, state, reports, guard)
             if mode_rows:
                 mode_readbacks = mode_canary_output(aws, state=state, account=governance["account_id"], guard=guard)
             checkpoint = {"state": c.state_identity(after_raw), "state_object": after_object, "owner": owner,

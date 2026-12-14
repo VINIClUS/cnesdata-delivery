@@ -2424,6 +2424,54 @@ def _phase_c_environments(after, routes, machine_arn):
         c.require(environment.get("AWS_STATE_MACHINE_ARN") == machine_arn, "phase_c=routes field=environment")
 
 
+PHASE_C_MACHINE_ADDRESS = "module.processing.aws_sfn_state_machine.processor[0]"
+PHASE_C_SCHEDULE_ADDRESSES = {mode: f'module.schedulers.aws_scheduler_schedule.mode["{mode}"]' for mode in PHASE_C_ROUTE_MODES}
+
+
+def _route_spec(service, operation, parameters):
+    return {"service": service, "operation": operation, "parameters": parameters, "absent": False}
+
+
+def phase_c_route_calls(state, reports):
+    """Reads the C deploy adds to its after readbacks so the keeper can project the routes (ruling 1g).
+
+    The C plan only covers the resources it changes, so the state machine and the schedule of an earlier mode are not
+    in the drift readbacks. Targets come from the applied state, never from the plan or the approval delta.
+
+    Args: the applied state, the drift after reports. Returns: closed specs not already read. Raises: ValueError.
+    """
+    resources = state_resources(state)
+    machine = resources.get(PHASE_C_MACHINE_ADDRESS)
+    c.require(type(machine) is dict and type(machine.get("arn")) is str, "phase_c=route_reads field=machine")
+    calls = []
+    if not _observed_rows(reports, "stepfunctions", "describe_state_machine"):
+        calls.append(_route_spec("stepfunctions", "describe_state_machine", {"stateMachineArn": machine["arn"]}))
+    read = {(row.get("Name"), row.get("GroupName")) for row in _observed_rows(reports, "scheduler", "get_schedule")}
+    for mode in PHASE_C_ROUTE_MODES:
+        schedule = resources.get(PHASE_C_SCHEDULE_ADDRESSES[mode])
+        if schedule is None:
+            continue
+        c.require(type(schedule.get("name")) is str and type(schedule.get("group_name")) is str,
+                  "phase_c=route_reads field=scheduler")
+        if (schedule["name"], schedule["group_name"]) not in read:
+            calls.append(_route_spec("scheduler", "get_schedule", {"Name": schedule["name"], "GroupName": schedule["group_name"]}))
+    return calls
+
+
+def phase_c_task_calls(rows):
+    """Args: after rows holding the machine and schedule reads. Returns: one task definition read per routed revision."""
+    try:
+        machines = _observed_rows(rows, "stepfunctions", "describe_state_machine")
+        c.require(len(machines) == 1, "phase_c=route_reads field=machine")
+        revisions = set(_task_definition_targets(json.loads(machines[0]["definition"])))
+        revisions |= {row["Target"]["EcsParameters"]["TaskDefinitionArn"] for row in _observed_rows(rows, "scheduler", "get_schedule")
+                      if row.get("absent") is not True}
+    except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as error:
+        raise ValueError("phase_c=route_reads field=readbacks") from error
+    c.require(revisions and all(type(item) is str for item in revisions), "phase_c=route_reads field=revisions")
+    return [_route_spec("ecs", "describe_task_definition", {"taskDefinition": item}) for item in sorted(revisions)]
+
+
 def phase_c_routes(mode, *, after, phase_b):
     """P17 ruling 1g: Phase C element routes projected from the C deploy post-apply readback rows (product read_routes).
 
